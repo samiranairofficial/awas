@@ -3,6 +3,13 @@ import { addNote, state } from '@/lib/flood-state';
 import { getSession, refreshPrompt } from '@/lib/kiosk-agent';
 import { synthesise } from '@/lib/speech';
 import type { Lang } from '@/lib/flood-data';
+import { execFile } from 'node:child_process';
+import { promises as fs } from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { promisify } from 'node:util';
+
+const run = promisify(execFile);
 
 export const dynamic = 'force-dynamic';
 
@@ -23,7 +30,20 @@ function toWav(pcm: Buffer): Buffer {
  * (both OpenAI-compatible /audio/transcriptions). NEXT_STT_MODEL overrides the model.
  */
 async function transcribe(pcm: Buffer, key: string): Promise<{ text: string; lang?: string }> {
-  const provider = (process.env.NEXT_STT_PROVIDER ?? 'deepgram').toLowerCase();
+  const provider = (process.env.NEXT_STT_PROVIDER ?? 'local').toLowerCase();
+  if (provider === 'local') {
+    // Open-source Whisper on this machine (scripts/stt.py, faster-whisper). No key, works offline.
+    const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'awas-stt-'));
+    const wav = path.join(dir, 'clip.wav');
+    try {
+      await fs.writeFile(wav, toWav(pcm));
+      const { stdout } = await run('python3', [path.join(process.cwd(), 'scripts', 'stt.py'), wav], { timeout: 60_000, env: { ...process.env, STT_MODEL: process.env.NEXT_STT_MODEL ?? 'small' } });
+      const data = JSON.parse(stdout.trim().split('\n').pop() ?? '{}');
+      return { text: data.text ?? '', lang: data.language };
+    } finally {
+      fs.rm(dir, { recursive: true, force: true }).catch(() => {});
+    }
+  }
   if (provider === 'deepgram') {
     const url = 'https://api.deepgram.com/v1/listen?model=nova-3&smart_format=true&detect_language=true&encoding=linear16&sample_rate=16000&channels=1';
     const res = await fetch(url, { method: 'POST', headers: { Authorization: `Token ${key}`, 'Content-Type': 'application/octet-stream' }, body: new Uint8Array(pcm) });
@@ -52,8 +72,9 @@ async function transcribe(pcm: Buffer, key: string): Promise<{ text: string; lan
 export async function POST(request: NextRequest) {
   const pcm = Buffer.from(await request.arrayBuffer());
   if (pcm.length < 16000) return NextResponse.json({ error: 'too short' }, { status: 400 });
-  const key = process.env.NEXT_STT_API_KEY;
-  if (!key) {
+  const provider = (process.env.NEXT_STT_PROVIDER ?? 'local').toLowerCase();
+  const key = process.env.NEXT_STT_API_KEY ?? '';
+  if (provider !== 'local' && !key) {
     await synthesise('Maaf, saya belum boleh mendengar. Sila guna telefon di sebelah.', 'ms');
     return NextResponse.json({ error: 'NEXT_STT_API_KEY not set' }, { status: 503 });
   }

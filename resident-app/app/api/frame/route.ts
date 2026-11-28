@@ -3,6 +3,7 @@ import jpeg from 'jpeg-js';
 import { ingestWaterCm, lastFrame, setLastFrame, state } from '@/lib/flood-state';
 import { handleEvents } from '@/lib/kiosk-agent';
 import { deviceReply } from '@/lib/device-reply';
+import { forwardReading } from '@/lib/forward';
 import { autoThreshold, findWaterline, rotateRgba, rowToCm, scoreRows } from '@/lib/waterline';
 
 export const dynamic = 'force-dynamic';
@@ -33,6 +34,7 @@ export async function POST(request: NextRequest) {
   if (cm !== null) {
     const events = ingestWaterCm(Math.round(cm * 10) / 10);
     handleEvents(events).catch((err) => console.error('[frame] events failed:', err));
+    forwardReading();
   }
   return NextResponse.json(deviceReply());
 }

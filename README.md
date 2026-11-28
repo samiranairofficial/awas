@@ -68,7 +68,8 @@ Flash floods hit the Klang Valley again and again in 2026: eight vehicles were t
 ## Honest notes
 - **Place names, evacuation centres, roads and contacts are sample data.** In a real deployment, centres would come from JKM's public evacuation centre list and flood-prone roads from the local council.
 - **Demo time is compressed:** pouring a bottle takes seconds, so one real second counts as one flood minute in the countdown (`KIOSK_TIME_SCALE`).
-- **The Mosaico speaks** every agent reply and warning from its own speaker (audio synthesised by the backend in BM, English, Mandarin and Tamil). **Listening** still goes through the kiosk page's microphone on a phone or laptop beside the device, because our firmware does not yet include an Agora RTC client for the ESP32-S31; merging Agora's MyBot audio stack is the next step.
+- **Push-to-talk on the Mosaico's own microphone**: press TALK (or the orange AI button), speak, and the device answers. Speech-to-text runs locally with open-source Whisper on the laptop (`faster-whisper`), the Agora agent answers, and the Mosaico speaks the reply.
+- **The Mosaico speaks** every agent reply and warning from its own speaker (audio synthesised by the backend in BM, English, Mandarin and Tamil). Continuous hands-free listening (no button) needs an Agora RTC client on the ESP32-S31, which our firmware does not include yet; merging Agora's MyBot audio stack is the next step.
 - **The Mosaico's camera reads the water level** (`POST /api/frame`, classic vision on the backend). A phone camera page (`/sensor`) is the fallback.
 
 ## Run it

@@ -13,5 +13,5 @@
 /* How often to send a camera frame for water-level reading (ms). */
 #define AWAS_FRAME_PERIOD_MS 1000
 
-/* Screen rotation: LV_DISPLAY_ROTATION_0, _90, _180 or _270. */
-#define AWAS_SCREEN_ROTATION LV_DISPLAY_ROTATION_90
+/* Screen rotation: BSP_DISPLAY_ROTATE_0, _90, _180 or _270 (panel + touch). */
+#define AWAS_SCREEN_ROTATION BSP_DISPLAY_ROTATE_90

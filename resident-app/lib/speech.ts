@@ -39,7 +39,13 @@ export async function synthesise(text: string, lang: Lang): Promise<Clip | null>
   const raw = path.join(dir, 'clip.raw');
   try {
     const voice = voiceFor(lang);
-    await run('say', [...(voice ? ['-v', voice] : []), '-o', aiff, clean]);
+    try {
+      await run('say', [...(voice ? ['-v', voice] : []), '-o', aiff, clean]);
+    } catch {
+      // Voice not installed on this Mac (System Settings > Accessibility > Spoken Content > Manage Voices).
+      console.warn(`[speech] voice ${voice} missing, using the default voice`);
+      await run('say', ['-o', aiff, clean]);
+    }
     // 16 kHz, mono, signed 16-bit little-endian, headerless.
     await run('afconvert', ['-f', 'caff', '-d', 'LEI16@16000', '-c', '1', aiff, raw]);
     let pcm = await fs.readFile(raw);

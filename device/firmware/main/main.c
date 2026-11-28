@@ -733,30 +733,46 @@ static void sensor_task(void *arg)
     }
 }
 
+/* ------------------------------------------------------------------ audio (shared by siren and push-to-talk) */
+
+static esp_codec_dev_handle_t s_mic;
+static esp_codec_dev_handle_t s_speaker;
+static char s_audio_status[24] = "audio init";
+
+static void audio_init(void)
+{
+    esp_codec_dev_sample_info_t info = {.sample_rate = 16000, .bits_per_sample = 16, .channel = 1};
+    s_mic = bsp_audio_codec_microphone_init();
+    s_speaker = bsp_audio_codec_speaker_init();
+    if (!s_mic || !s_speaker) {
+        strlcpy(s_audio_status, "codec init fail", sizeof(s_audio_status));
+        return;
+    }
+    int rm = esp_codec_dev_open(s_mic, &info);
+    int rs = esp_codec_dev_open(s_speaker, &info);
+    if (rm != ESP_CODEC_DEV_OK || rs != ESP_CODEC_DEV_OK) {
+        snprintf(s_audio_status, sizeof(s_audio_status), "mic %d spk %d", rm, rs);
+        if (rm != ESP_CODEC_DEV_OK) s_mic = NULL;
+        if (rs != ESP_CODEC_DEV_OK) s_speaker = NULL;
+        return;
+    }
+    esp_codec_dev_set_in_gain(s_mic, 30.0f);
+    esp_codec_dev_set_out_vol(s_speaker, 80);
+    strlcpy(s_audio_status, "mic+spk OK", sizeof(s_audio_status));
+}
+
 /* ------------------------------------------------------------------ siren task */
 
 #define SIREN_RATE 16000
 
 static void siren_task(void *arg)
 {
-    esp_codec_dev_handle_t speaker = bsp_audio_codec_speaker_init();
+    esp_codec_dev_handle_t speaker = s_speaker;
     if (!speaker) {
         ESP_LOGW(TAG, "Speaker unavailable, siren disabled");
         vTaskDelete(NULL);
         return;
     }
-    esp_codec_dev_sample_info_t info = {
-        .sample_rate = SIREN_RATE,
-        .bits_per_sample = 16,
-        .channel = 1,
-    };
-    if (esp_codec_dev_open(speaker, &info) != ESP_CODEC_DEV_OK) {
-        ESP_LOGW(TAG, "Speaker open failed, siren disabled");
-        vTaskDelete(NULL);
-        return;
-    }
-    esp_codec_dev_set_out_vol(speaker, 80);
-
     const int samples = SIREN_RATE / 4; /* 250 ms per tone */
     int16_t *tone_hi = malloc(samples * sizeof(int16_t));
     int16_t *tone_lo = malloc(samples * sizeof(int16_t));
@@ -822,19 +838,12 @@ static void siren_task(void *arg)
 
 static void listen_task(void *arg)
 {
-    esp_codec_dev_handle_t mic = bsp_audio_codec_microphone_init();
+    esp_codec_dev_handle_t mic = s_mic;
     if (!mic) {
         ESP_LOGW(TAG, "Microphone unavailable, push-to-talk disabled");
         vTaskDelete(NULL);
         return;
     }
-    esp_codec_dev_sample_info_t info = {.sample_rate = TALK_RATE, .bits_per_sample = 16, .channel = 1};
-    if (esp_codec_dev_open(mic, &info) != ESP_CODEC_DEV_OK) {
-        ESP_LOGW(TAG, "Microphone open failed, push-to-talk disabled");
-        vTaskDelete(NULL);
-        return;
-    }
-    esp_codec_dev_set_in_gain(mic, 30.0f);
     const size_t bytes = TALK_RATE * TALK_SECONDS * sizeof(int16_t);
     uint8_t *buf = heap_caps_malloc(bytes, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
     if (!buf) buf = malloc(bytes);
@@ -989,11 +998,12 @@ static void update_ui(void)
     if (s.listening) {
         lv_label_set_text(s_status, "AWAS  |  LISTENING...  speak now");
     } else
-    lv_label_set_text_fmt(s_status, "AWAS  |  %s %s  |  %s%s%s", s_networks[s_net_index].ssid,
+    lv_label_set_text_fmt(s_status, "AWAS | %s %s | %s%s | %s%s", s_networks[s_net_index].ssid,
                           !s.wifi_up ? "NO WIFI" : s.online ? "ONLINE" : "OFFLINE",
                           s.tof_ok ? "ToF OK" : s.cam_ok ? "CAM OK" : "no sensor",
-                          s.interact_ok ? "  |  sensors OK" : "",
-                          s.power_out ? "  |  ON BATTERY" : "");
+                          s.interact_ok ? " | sensors OK" : "",
+                          s_audio_status,
+                          s.power_out ? " | ON BATTERY" : "");
 
     int active = lang_index(s.lang);
     for (int i = 0; i < 4; i++) {
@@ -1024,12 +1034,12 @@ void app_main(void)
 
     bsp_display_config_t display_config = BSP_DISPLAY_DEFAULT_CONFIG();
     display_config.enable_touch = true;
+    /* Rotate in the panel driver (BSP), so touch follows the picture. */
+    display_config.rotation = AWAS_SCREEN_ROTATION;
     lv_display_t *display = bsp_display_start_with_config(&display_config);
     if (!display) {
         ESP_LOGE(TAG, "Display initialization failed");
     } else if (bsp_display_lock(-1)) {
-        /* The kiosk stands with the camera module on top, so turn the UI 90 degrees. */
-        lv_display_set_rotation(display, AWAS_SCREEN_ROTATION);
         create_ui();
         bsp_display_unlock();
     }
@@ -1039,6 +1049,7 @@ void app_main(void)
     }
 
     wifi_start();
+    audio_init();
     xTaskCreate(sensor_task, "awas_sensors", 6144, NULL, 5, NULL);
     xTaskCreate(net_task, "awas_net", 8192, NULL, 5, NULL);
     xTaskCreate(siren_task, "awas_siren", 4096, NULL, 4, NULL);

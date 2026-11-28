@@ -40,6 +40,9 @@ The reply tells the device what to show:
 ```
 If there is no reply, the device keeps the last level on screen and sounds the siren at EVACUATE.
 
+## New at 14:20 (device side)
+- **Push-to-talk on the Mosaico mic**: TALK button on the device screen or the orange AI button records 5 s and posts raw PCM to `POST /api/listen`. Speech-to-text runs **locally with open-source Whisper** (`scripts/stt.py`, `faster-whisper`, model `small`; `pip install faster-whisper`), no key needed. `NEXT_STT_PROVIDER=local` (default) | `deepgram` | `openai` | `openrouter`. The text goes to the Agora agent with `session.think()`; the agent's reply is spoken by the device via `/api/speech`. **The kiosk page conversation must be running** for the agent to answer.
+
 ## New at 13:30 (device side)
 - **Mosaico camera reads the water level**: the firmware posts a JPEG to `POST /api/frame` every 2.5 s; the backend finds the water line (classic vision, `lib/waterline.ts`) and feeds the same level logic. Calibrate at `/frame` (Set EMPTY / Set FULL).
 - **Mosaico speaks**: every agent reply and every warning is synthesised on the Mac (`say`: Amira BM, Samantha EN, Tingting 中文, Vani தமிழ்) and the device fetches `GET /api/speech` (16 kHz mono PCM) and plays it from its own speaker. The device reply carries `speechSeq`. Set `KIOSK_DEVICE_SPEECH=off` to disable.
