@@ -3,7 +3,8 @@
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { BellOff, BellRing, CircleCheck, Eye, ShieldAlert, TriangleAlert, WifiOff } from 'lucide-react';
+import { BellOff, BellRing, CircleCheck, Eye, PhoneForwarded, ShieldAlert, TriangleAlert, WifiOff } from 'lucide-react';
+import { HandoverSheet } from '@/components/awas/HandoverSheet';
 import { LevelBadge } from '@/components/awas/LevelBadge';
 import type { MapArea, MapSite } from '@/components/awas/LiveMap';
 import { Card, Shell } from '@/components/awas/Shell';
@@ -87,6 +88,8 @@ export default function DashboardPage() {
   const events = useLive<EventsReply>('/api/events?limit=25', 3000);
   const [selected, setSelected] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
+  /** The flag whose handover sheet is open. */
+  const [sheet, setSheet] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [now, setNow] = useState(() => Date.now());
   const sounds = useSounds();
@@ -120,13 +123,13 @@ export default function DashboardPage() {
   const { refresh: refreshFlags } = flags;
   const { refresh: refreshDevices } = devices;
   const { refresh: refreshEvents } = events;
-  const act = async (flag: Flag, action: 'verify' | 'dismiss' | 'clear') => {
+  const act = async (flag: Flag, action: 'verify' | 'dismiss' | 'dispatch' | 'clear', note?: string) => {
     setBusy(flag.id);
     try {
       const res = await fetch(`/api/flags/${encodeURIComponent(flag.id)}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action }),
+        body: JSON.stringify(note === undefined ? { action } : { action, note }),
       });
       if (!res.ok) {
         const body = await res.json().catch(() => ({}));
@@ -189,6 +192,8 @@ export default function DashboardPage() {
   );
 
   const allCalm = open.length === 0;
+  // The sheet closes by itself if its warning is resolved from somewhere else.
+  const sheetFlag = sheet ? warnings.find((f) => f.id === sheet) : undefined;
 
   return (
     <Shell title="Operator dashboard">
@@ -261,16 +266,41 @@ export default function DashboardPage() {
             <TriangleAlert className="h-7 w-7 shrink-0" aria-hidden="true" />
             <div className="min-w-0 flex-1">
               <p className="text-xs font-semibold uppercase tracking-widest opacity-80">
-                Warning live · verified {ago(f.updatedAt, now)}
+                Warning live · verified {ago(f.verifiedAt ?? f.updatedAt, now)}
               </p>
               <p className={`${display.className} text-xl font-bold leading-tight`}>
                 {f.hazard === 'fire' ? 'Fire' : 'Flood'} warning for {f.areaName}
               </p>
-              <p className="text-sm opacity-90">Kiosks in the area have been told to speak the warning. From {f.siteName}.</p>
+              <p className="text-sm opacity-90">
+                Kiosks in the area have been told to speak the warning. From {f.siteName}.
+                {f.dispatchedAt
+                  ? ` Passed to dispatch at ${new Date(f.dispatchedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}.`
+                  : ''}
+              </p>
             </div>
-            <button type="button" disabled={busy === f.id} className={`${button} border border-white/70`} onClick={() => act(f, 'clear')}>
-              Clear warning
-            </button>
+            <div className="flex flex-wrap gap-2">
+              {f.dispatchedAt ? (
+                <>
+                  <button type="button" className={`${button} border border-white/70`} onClick={() => setSheet(f.id)}>
+                    View handover
+                  </button>
+                  <button type="button" disabled={busy === f.id} className={`${button} bg-white`} style={{ color: INK }} onClick={() => act(f, 'clear')}>
+                    <CircleCheck className="h-4 w-4" aria-hidden="true" />
+                    Resolve
+                  </button>
+                </>
+              ) : (
+                <>
+                  <button type="button" disabled={busy === f.id} className={`${button} border border-white/70`} onClick={() => act(f, 'clear')}>
+                    Cancel warning
+                  </button>
+                  <button type="button" className={`${button} bg-white`} style={{ color: INK }} onClick={() => setSheet(f.id)}>
+                    <PhoneForwarded className="h-4 w-4" aria-hidden="true" />
+                    Hand to dispatch
+                  </button>
+                </>
+              )}
+            </div>
           </div>
         ))}
 
@@ -330,9 +360,12 @@ export default function DashboardPage() {
                     <div
                       className="rounded-xl border p-3"
                       style={{
-                        borderColor: isSelected ? INK : LINE,
+                        borderTopColor: isSelected ? INK : LINE,
+                        borderRightColor: isSelected ? INK : LINE,
+                        borderBottomColor: isSelected ? INK : LINE,
+                        borderLeftWidth: 5,
+                        borderLeftColor: STATUS_STYLE[status].bg,
                         boxShadow: isSelected ? `inset 0 0 0 1px ${INK}` : 'none',
-                        borderLeft: `5px solid ${STATUS_STYLE[status].bg}`,
                       }}
                     >
                       <button type="button" onClick={() => setSelected(d.site.id)} aria-pressed={isSelected} className="flex w-full items-start justify-between gap-2 text-left">
@@ -385,6 +418,17 @@ export default function DashboardPage() {
           </ol>
         )}
       </Card>
+
+      {sheetFlag && (
+        <HandoverSheet
+          key={sheetFlag.id}
+          flag={sheetFlag}
+          device={devices.data?.devices.find((d) => d.id === sheetFlag.deviceId)}
+          busy={busy === sheetFlag.id}
+          onConfirm={(note) => act(sheetFlag, 'dispatch', note)}
+          onClose={() => setSheet(null)}
+        />
+      )}
     </Shell>
   );
 }

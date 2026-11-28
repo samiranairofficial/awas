@@ -7,7 +7,6 @@ import { INK, MUTED } from './theme';
 const LINKS = [
   { href: '/', label: 'Kiosks' },
   { href: '/dashboard', label: 'Dashboard' },
-  { href: '/kiosk', label: 'Kiosk screen' },
   { href: '/resident', label: 'Resident app' },
   { href: '/contact', label: 'Contact phone' },
   { href: '/sensor', label: 'Camera sensor' },
@@ -21,7 +20,11 @@ export function HeaderNav() {
     <nav aria-label="AWAS screens" className="order-last -mx-1 w-full overflow-x-auto lg:order-none lg:mx-0 lg:w-auto">
       <ul className="flex items-center gap-1 whitespace-nowrap text-sm font-medium">
         {LINKS.map(({ href, label }) => {
-          const current = href === '/' ? pathname === '/' : pathname === href || pathname.startsWith(`${href}/`);
+          // A kiosk's own screen is reached from the list of kiosks, so it counts as that link.
+          const current =
+            href === '/'
+              ? pathname === '/' || pathname.startsWith('/kiosk')
+              : pathname === href || pathname.startsWith(`${href}/`);
           return (
             <li key={href}>
               <Link

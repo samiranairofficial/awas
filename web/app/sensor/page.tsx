@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useDeviceParam } from '@/components/DeviceContext';
+import { Header } from '@/components/awas/Shell';
 
 /**
  * Camera water-level sensor.
@@ -170,6 +171,8 @@ export default function SensorPage() {
   const calibrated = cal.emptyY !== null && cal.fullY !== null;
 
   return (
+    <>
+    <Header title="Camera sensor" />
     <main className="min-h-dvh bg-neutral-950 p-4 text-white">
       <div className="mx-auto flex max-w-md flex-col gap-3">
         <header className="flex items-baseline justify-between">
@@ -226,5 +229,6 @@ export default function SensorPage() {
         <button type="button" onClick={() => saveCal(DEFAULT_CAL)} className="text-xs text-neutral-500 underline">Reset calibration</button>
       </div>
     </main>
+    </>
   );
 }

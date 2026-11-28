@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { IAgoraRTCClient, IMicrophoneAudioTrack } from 'agora-rtc-sdk-ng';
 import type { KioskSnapshot } from '@/lib/flood-state';
 import { kioskUrl, useDeviceParam } from '@/components/DeviceContext';
+import { Header } from '@/components/awas/Shell';
 
 const COLORS = { SAFE: '#15803d', WATCH: '#d97706', EVACUATE: '#dc2626' } as const;
 
@@ -121,6 +122,8 @@ export default function ContactPage() {
   const other = snap?.notes.filter((n) => !n.urgent) ?? [];
 
   return (
+    <>
+    <Header title="Contact phone" />
     <main className="min-h-dvh bg-neutral-950 px-4 py-5 text-white">
       <div className="mx-auto flex max-w-md flex-col gap-4">
         <header>
@@ -210,5 +213,6 @@ export default function ContactPage() {
         <p className="text-center text-[11px] text-neutral-500">Sample data for the hackathon demo</p>
       </div>
     </main>
+    </>
   );
 }

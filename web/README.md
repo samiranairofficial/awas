@@ -23,14 +23,16 @@ The database is a file at `data/awas.db`. It is created and filled with the samp
 | Address | What it is |
 |---|---|
 | `/` | Entry page: every kiosk with its level, and a way into each screen |
-| `/dashboard` | Operator dashboard: live map of every kiosk and area, flags at the top (caution, alert, warning), kiosk list by urgency, and the record |
+| `/dashboard` | Operator dashboard: live map of every kiosk and area, flags at the top (caution, alert, warning), the handover sheet for dispatch on a live warning, kiosk list by urgency, and the record |
 | `/kiosk/[device]` | The screen beside one device: level, steps, where to go, voice agent. `/kiosk` opens the first kiosk |
 | `/simulator` | Test tool. Sends readings and fire reports for any kiosk with no hardware |
 | `/contact?device=` | Site contact phone: rings at EVACUATE, fire or a help press, and joins the call |
 | `/sensor?device=` | Camera water-level sensor, for when there is no distance module |
 | `/resident?device=` | The prototype's resident page. The citizen app is being built in `../resident-app`; this copy is removed once that app is connected to this backend |
 
-The four sample kiosks are `kiosk-1` (housing area, the real Mosaico), `kiosk-2` (apartment block), `kiosk-3` (office tower) and `kiosk-4` (train station).
+The five sample kiosks are `kiosk-1` (village hall in Hulu Langat, the real Mosaico and the working prototype), `kiosk-2` (apartment block), `kiosk-3` (office tower), `kiosk-4` (train station) and `kiosk-5` (housing area). Only `kiosk-1` has a real device; drive the others from the simulator. They sit in three sample districts: Hulu Langat, Petaling and Klang.
+
+A database made before a sample district was added picks it up at the next start. Nothing stored is removed.
 
 ## Routes
 
@@ -49,7 +51,7 @@ Every route that takes a device accepts `?device=<id>`. Without it, the request 
 | `GET /api/sites/[id]` | One site: `site` (with `contact`), `plan` (`flood.steps` per level in `en` and `ms`, `fire` with `building`, `exits`, `assembly`, `warden`, `steps` in `en` and `ms`, `avoidRoads`, `emergencyNumbers`), `centres` (nearest first, each with `reachable`), `nearestCentreId`, `devices` |
 | `GET /api/device-feed` | The Mosaico camera's latest picture, passed on from the backend the device posts frames to (`DEVICE_FEED_URL`, default `http://127.0.0.1:3000/api/frame`). `?meta=1` gives its time, rotation and water line |
 | `GET /api/flags` | Open flags, most urgent first (`flags`), and the last few closed (`closed`) |
-| `POST /api/flags/[id]` | An operator's decision: `{action: "verify" \| "dismiss" \| "clear"}` |
+| `POST /api/flags/[id]` | An operator's decision: `{action: "verify" \| "dismiss" \| "dispatch" \| "clear"}`. `dispatch` takes an optional `note` (up to 1000 characters), works once on a live warning, and records the handover without dialling anyone |
 | `GET /api/events` | The record across every kiosk, newest first (`?limit=30`, up to 200) |
 | `POST /api/invite-agent` | Starts the voice agent for one kiosk. Takes `device_id` |
 | `POST /api/stop-conversation` | Stops it |
@@ -77,7 +79,7 @@ An unknown device or site returns 404. `POST /api/level` drops a field with a ba
 | `lib/flood-data.ts` | Steps and spoken warnings in four languages |
 | `lib/db/schema.ts`, `lib/db/client.ts`, `lib/db/seed.ts` | Tables, connection, sample data seeding |
 | `drizzle/` | Database migrations, applied on start |
-| `lib/flags.ts` | Flag rules and the operator's verify, dismiss and clear |
+| `lib/flags.ts` | Flag rules and the operator's verify, dismiss, hand to dispatch and clear |
 | `components/awas/LiveMap.tsx`, `app/dashboard/page.tsx` | The live map (MapLibre with OpenStreetMap tiles, no key) and the dashboard. `public/maplibre-gl-worker.mjs` is a copy of the library's worker: copy it again after upgrading `maplibre-gl` |
 | `components/awas/` | The shared AWAS look: type, colours, level badge, page frame |
 | `app/simulator/page.tsx` | The simulator |
