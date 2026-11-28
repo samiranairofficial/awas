@@ -370,20 +370,21 @@ export default function ConversationComponent({
   // messageList stays empty and the first interrupted turn is never shown.
   const messageList = useMemo(() => getMessageList(transcript), [transcript]);
 
-  // Send each finished resident utterance to the kiosk server once, so urgent
-  // cases ("my mum cannot walk") reach the village contact's rescue list.
+  // Send each finished turn to the kiosk server once: resident turns feed the
+  // rescue list ("my mum cannot walk"); agent turns are spoken by the Mosaico.
   const sentTurnsRef = useRef<Set<string>>(new Set());
   useEffect(() => {
     const localUid = String(client.uid);
     for (const m of messageList) {
-      if (String(m.uid) !== localUid || !m.text) continue;
-      const key = `${m.turn_id}:${m.text}`;
+      if (!m.text) continue;
+      const key = `${m.uid}:${m.turn_id}:${m.text}`;
       if (sentTurnsRef.current.has(key)) continue;
       sentTurnsRef.current.add(key);
-      fetch('/api/kiosk', {
+      const mine = String(m.uid) === localUid;
+      fetch(mine ? '/api/kiosk' : '/api/speech', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action: 'note', text: m.text }),
+        body: JSON.stringify(mine ? { action: 'note', text: m.text } : { text: m.text }),
       }).catch(() => {});
     }
   }, [messageList, client.uid]);

@@ -18,6 +18,7 @@
 #include "awas_config.h"
 #include "bsp/esp_mosaico.h"
 #include "esp_codec_dev.h"
+#include "esp_check.h"
 #include "esp_event.h"
 #include "esp_http_client.h"
 #include "esp_log.h"
@@ -66,6 +67,8 @@ typedef struct {
     float water_cm;
     bool have_water;
     uint32_t reply_seq;
+    int speech_seq;      /* latest clip available on the backend */
+    int speech_played;   /* last clip this device played */
 } awas_state_t;
 
 static awas_state_t s_state = {
@@ -343,6 +346,10 @@ static void apply_reply(const char *reply)
         s_state.sub[0] = '\0';
     }
     s_state.have_water = json_num(reply, "waterCm", &s_state.water_cm);
+    float seq = 0;
+    if (json_num(reply, "speechSeq", &seq)) {
+        s_state.speech_seq = (int)seq;
+    }
     s_state.reply_seq++;
     UNLOCK();
 }
@@ -765,7 +772,34 @@ static void siren_task(void *arg)
         LOCK();
         /* Siren also runs offline: the last known level stays in s_state. */
         bool on = s_state.siren;
+        bool speak = !on && s_state.wifi_up && s_state.speech_seq > s_state.speech_played;
+        int seq = s_state.speech_seq;
         UNLOCK();
+        if (speak) {
+            /* Stream the latest clip (16 kHz mono PCM) straight into the codec. */
+            LOCK();
+            s_state.speech_played = seq;
+            UNLOCK();
+            char url[96];
+            strlcpy(url, s_server_url, sizeof(url));
+            char *tail = strstr(url, "/api/level");
+            if (tail) {
+                strcpy(tail, "/api/speech");
+                esp_http_client_config_t cfg = {.url = url, .method = HTTP_METHOD_GET, .timeout_ms = 5000};
+                esp_http_client_handle_t client = esp_http_client_init(&cfg);
+                if (client && esp_http_client_open(client, 0) == ESP_OK) {
+                    esp_http_client_fetch_headers(client);
+                    static uint8_t chunk[4096];
+                    int n;
+                    while ((n = esp_http_client_read(client, (char *)chunk, sizeof(chunk))) > 0) {
+                        esp_codec_dev_write(speaker, chunk, n);
+                    }
+                    esp_http_client_close(client);
+                }
+                if (client) esp_http_client_cleanup(client);
+            }
+            continue;
+        }
         if (on) {
             esp_codec_dev_write(speaker, tone_hi, samples * sizeof(int16_t));
             esp_codec_dev_write(speaker, tone_lo, samples * sizeof(int16_t));
@@ -904,6 +938,8 @@ void app_main(void)
     if (!display) {
         ESP_LOGE(TAG, "Display initialization failed");
     } else if (bsp_display_lock(-1)) {
+        /* The kiosk stands with the camera module on top, so turn the UI 90 degrees. */
+        lv_display_set_rotation(display, AWAS_SCREEN_ROTATION);
         create_ui();
         bsp_display_unlock();
     }

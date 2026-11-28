@@ -1,5 +1,6 @@
 import { FIRE, FIRE_HEADLINE, FLOOD_STEPS, HEADLINE } from './flood-data';
 import { snapshot } from './flood-state';
+import { speechSeq } from './speech';
 
 const COLORS = { SAFE: '#16a34a', WATCH: '#f59e0b', EVACUATE: '#dc2626' } as const;
 
@@ -16,6 +17,7 @@ export function deviceReply() {
     lang: s.lang,
     waterCm: s.waterCm,
     etaMin: s.etaMin,
+    speechSeq: speechSeq(),
     screen: {
       color: fire ? '#ea580c' : COLORS[s.level],
       title: fire ? FIRE_HEADLINE.en : HEADLINE[s.level].en,

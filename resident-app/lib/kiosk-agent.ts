@@ -19,6 +19,7 @@ import {
   type Lang,
 } from './flood-data';
 import { snapshot, state, type KioskEvent } from './flood-state';
+import { synthesise } from './speech';
 
 const g = globalThis as unknown as { __kioskSession?: AgentSession | null };
 
@@ -108,7 +109,11 @@ export async function refreshPrompt() {
   }
 }
 
-async function say(text: string, interrupt: boolean) {
+async function say(text: string, interrupt: boolean, lang?: Lang) {
+  // The Mosaico plays the warning from its own speaker too (fire-and-forget).
+  if (process.env.KIOSK_DEVICE_SPEECH !== 'off') {
+    synthesise(text, lang ?? state().lang).catch(() => {});
+  }
   const session = getSession();
   if (!session) {
     console.warn('[kiosk] no agent session, skipped:', text.slice(0, 60));
@@ -146,8 +151,8 @@ export async function handleEvents(events: KioskEvent[]) {
         if (s.hazard !== 'flood') break;
         const rising = RANK[e.to] > RANK[e.from];
         const eta = snap.etaMin;
-        await say(floodWarning(s.lang, e.to, centreName, eta), rising);
-        if (rising) await say(floodWarning(secondLang(s.lang), e.to, centreName, eta), false);
+        await say(floodWarning(s.lang, e.to, centreName, eta), rising, s.lang);
+        if (rising) await say(floodWarning(secondLang(s.lang), e.to, centreName, eta), false, secondLang(s.lang));
         break;
       }
       case 'hazard':
