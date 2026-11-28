@@ -47,6 +47,7 @@ Every route that takes a device accepts `?device=<id>`. Without it, the request 
 | `GET /api/areas` | Every area: `id`, `name`, `districtId`, `districtName`, `lat`, `lng`, `level`, `hazard`, `sites` |
 | `GET /api/sites` | Every site: `id`, `name`, `type`, `access`, `areaId`, `areaName`, `districtId`, `districtName`, `lat`, `lng`, `hazard`, `level`, `devices` |
 | `GET /api/sites/[id]` | One site: `site` (with `contact`), `plan` (`flood.steps` per level in `en` and `ms`, `fire` with `building`, `exits`, `assembly`, `warden`, `steps` in `en` and `ms`, `avoidRoads`, `emergencyNumbers`), `centres` (nearest first, each with `reachable`), `nearestCentreId`, `devices` |
+| `GET /api/device-feed` | The Mosaico camera's latest picture, passed on from the backend the device posts frames to (`DEVICE_FEED_URL`, default `http://127.0.0.1:3000/api/frame`). `?meta=1` gives its time, rotation and water line |
 | `GET /api/flags` | Open flags, most urgent first (`flags`), and the last few closed (`closed`) |
 | `POST /api/flags/[id]` | An operator's decision: `{action: "verify" \| "dismiss" \| "clear"}` |
 | `GET /api/events` | The record across every kiosk, newest first (`?limit=30`, up to 200) |
@@ -89,6 +90,7 @@ Only the two Agora values are required. The rest are optional.
 |---|---|---|
 | `NEXT_PUBLIC_AGORA_APP_ID`, `NEXT_AGORA_APP_CERTIFICATE` | none | Agora project |
 | `AWAS_DB_URL` | `file:./data/awas.db` | Where the database is |
+| `DEVICE_FEED_URL` | `http://127.0.0.1:3000/api/frame` | Where the device camera's pictures are read from |
 | `FLOOD_EMPTY_MM`, `FLOOD_WATCH_CM`, `FLOOD_EVACUATE_CM`, `FLOOD_DARK_BELOW` | 200, 6, 12, 10 | Thresholds for a new device |
 | `KIOSK_TIME_SCALE` | 60 | Demo time: one real second counts as one flood minute. Set to 1 for real time |
 | `NEXT_AWS_ACCESS_KEY_ID`, `NEXT_AWS_SECRET_ACCESS_KEY`, `NEXT_AWS_REGION`, `NEXT_BEDROCK_MODEL` | none | Use Amazon Bedrock as the agent's language model |
