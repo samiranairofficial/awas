@@ -16,6 +16,7 @@ import { QuickstartPreCallCard } from './QuickstartPreCallCard';
 import { KioskPanel } from './KioskPanel';
 import { DeviceProvider } from './DeviceContext';
 import { DeviceFeed } from './DeviceFeed';
+import { Header } from './awas/Shell';
 import { DEFAULT_DEVICE_ID } from '@/lib/constants';
 
 // Dynamically import the ConversationComponent with ssr disabled
@@ -214,6 +215,8 @@ export default function LandingPage({
   return (
     <DeviceProvider deviceId={deviceId}>
     <div className="relative flex h-dvh min-h-screen flex-col overflow-hidden bg-background text-foreground">
+      {/* The same header as every other AWAS screen, so there is always a way to the rest. */}
+      <Header title="Kiosk" />
       {/* Live flood/fire status: always visible, before and during the call. */}
       {/* Only the first kiosk has a real camera: the Mosaico. Its picture sits under the level card. */}
       <KioskPanel
