@@ -17,6 +17,8 @@ const LANG_BUTTONS: { lang: Lang; label: string }[] = [
   { lang: 'en', label: 'EN' },
 ];
 
+const RESIDENT_URL = process.env.NEXT_PUBLIC_RESIDENT_URL ?? '';
+
 const NEXT_LEVEL: Record<Level, Level> = { SAFE: 'WATCH', WATCH: 'EVACUATE', EVACUATE: 'SAFE' };
 
 async function post(body: Record<string, unknown>) {
@@ -170,6 +172,29 @@ export function KioskPanel({ compact = false }: { compact?: boolean }) {
                 ))}
               </div>
             </div>
+          )}
+
+          {RESIDENT_URL && (
+            <a
+              href={RESIDENT_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={`flex items-center gap-3 rounded-xl border p-2 ${night ? 'border-neutral-700' : 'border-border'}`}
+              title="Open the resident app"
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={`https://api.qrserver.com/v1/create-qr-code/?size=96x96&margin=4&data=${encodeURIComponent(RESIDENT_URL)}`}
+                alt="QR code for the resident app"
+                width={96}
+                height={96}
+                className="h-24 w-24 rounded-lg bg-white"
+              />
+              <div className="text-sm leading-snug">
+                <div className="font-semibold">Scan for alerts on your phone</div>
+                <div className="opacity-70">Imbas untuk amaran di telefon anda</div>
+              </div>
+            </a>
           )}
 
           <div className="flex flex-wrap items-center gap-1.5">

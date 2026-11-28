@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { FIRE, FLOOD_STEPS } from '@/lib/flood-data';
+import { FIRE, FIRE_HEADLINE, FLOOD_STEPS, HEADLINE } from '@/lib/flood-data';
 import { ingestDevice, snapshot, type DeviceReading } from '@/lib/flood-state';
 import { handleEvents } from '@/lib/kiosk-agent';
 
@@ -11,11 +11,18 @@ const COLORS = { SAFE: '#16a34a', WATCH: '#f59e0b', EVACUATE: '#dc2626' } as con
 function deviceReply() {
   const s = snapshot();
   const fire = s.hazard === 'fire';
+  // Kept small and flat so the firmware can parse it without a JSON library.
   return {
-    ...s,
+    level: s.level,
+    hazard: s.hazard,
+    siren: s.siren,
+    powerOut: s.powerOut,
+    lang: s.lang,
+    waterCm: s.waterCm,
+    etaMin: s.etaMin,
     screen: {
       color: fire ? '#ea580c' : COLORS[s.level],
-      title: fire ? 'FIRE' : s.level,
+      title: fire ? FIRE_HEADLINE.en : HEADLINE[s.level].en,
       line: fire
         ? 'Use the stairs, not the lift'
         : s.level === 'EVACUATE' && s.centre

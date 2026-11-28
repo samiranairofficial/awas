@@ -2,11 +2,22 @@
 // are made up. In a real deployment, evacuation centres (PPS) come from JKM's
 // public list and flood-prone roads from the local council.
 
+/** Product name in one place. Change here if the team picks another name. */
+export const BRAND = 'AWAS';
+
 export type Level = 'SAFE' | 'WATCH' | 'EVACUATE';
 export type Hazard = 'flood' | 'fire';
 export type Lang = 'ms' | 'en' | 'zh' | 'ta';
 
 export const LEVELS: Level[] = ['SAFE', 'WATCH', 'EVACUATE'];
+
+/** Headline per level, readable across a room (matches the device screen). */
+export const HEADLINE: Record<Level, { en: string; ms: string }> = {
+  SAFE: { en: 'ALL CLEAR', ms: 'SELAMAT' },
+  WATCH: { en: 'GET READY', ms: 'BERSEDIA' },
+  EVACUATE: { en: 'LEAVE NOW', ms: 'PINDAH SEKARANG' },
+};
+export const FIRE_HEADLINE = { en: 'GET OUT NOW', ms: 'KELUAR SEKARANG' };
 
 export const LANG_NAMES: Record<Lang, string> = {
   ms: 'Bahasa Melayu',

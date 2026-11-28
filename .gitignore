@@ -8,3 +8,6 @@ sdkconfig
 sdkconfig.old
 .DS_Store
 *.tsbuildinfo
+
+# Device secrets (Wi-Fi password)
+device/firmware/main/awas_config.h

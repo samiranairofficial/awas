@@ -1,0 +1,15 @@
+# Uses the pinned ESP-IDF and Mosaico BSP from mosaico-BotStation, cloned next to this repo:
+#   Agora-Hackathon/
+#     awas/device/firmware   (this project)
+#     mosaico-BotStation     (git clone https://github.com/qiuyanli1990/mosaico-BotStation, then python3 scripts/bootstrap.py --install-idf)
+dependencies:
+  idf:
+    version: ">=6.2"
+  esp-mosaico-bsp:
+    path: ../../../../mosaico-BotStation/third_party/esp-mosaico-bsp/components/esp-mosaico-bsp
+  mosaico_module_mgr:
+    path: ../../../../mosaico-BotStation/third_party/esp-mosaico-bsp/components/mosaico_module_mgr
+  mosaico_module_tof:
+    path: ../../../../mosaico-BotStation/third_party/esp-mosaico-bsp/components/mosaico_module_tof
+  mosaico_module_interact:
+    path: ../../../../mosaico-BotStation/third_party/esp-mosaico-bsp/components/mosaico_module_interact
