@@ -15,6 +15,7 @@ import { LoadingSkeleton } from './LoadingSkeleton';
 import { QuickstartPreCallCard } from './QuickstartPreCallCard';
 import { KioskPanel } from './KioskPanel';
 import { DeviceProvider } from './DeviceContext';
+import { DeviceFeed } from './DeviceFeed';
 import { DEFAULT_DEVICE_ID } from '@/lib/constants';
 
 // Dynamically import the ConversationComponent with ssr disabled
@@ -215,6 +216,8 @@ export default function LandingPage({
     <div className="relative flex h-dvh min-h-screen flex-col overflow-hidden bg-background text-foreground">
       {/* Live flood/fire status: always visible, before and during the call. */}
       <KioskPanel compact={showConversation} />
+      {/* Only the first kiosk has a real camera: the Mosaico. */}
+      {deviceId === DEFAULT_DEVICE_ID && <DeviceFeed />}
       {/* Hero shell: either shows the pre-call CTA or swaps in the live conversation experience. */}
       <div
         className={`flex min-h-0 flex-1 flex-col ${
