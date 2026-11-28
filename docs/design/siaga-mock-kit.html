@@ -1,0 +1,902 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Siaga Disaster Kit · design mock</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&amp;family=Barlow+Condensed:wght@600;700&amp;family=Noto+Sans+SC:wght@500&amp;family=Noto+Sans+Tamil:wght@500&amp;display=swap">
+<style>
+html { color-scheme: light }
+body { margin: 0; background: #DDE3E0; color: #0F2A2E; -webkit-print-color-adjust: exact; print-color-adjust: exact }
+.kit { max-width: 1440px; margin: 0 auto; padding: 36px 24px 72px; font-family: 'Barlow', system-ui, sans-serif }
+.kit-title { margin: 0; font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif; font-weight: 700; font-size: 44px; line-height: 1; letter-spacing: 0.04em; text-transform: uppercase }
+.kit-sub { margin: 10px 0 0; max-width: 68ch; font-size: 18px; line-height: 1.45; color: #2A4447 }
+.sheet { margin-top: 44px }
+.sheet-cap { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 0 0 12px; font-family: 'Barlow', system-ui, sans-serif; font-size: 18px; font-weight: 600; line-height: 1.3 }
+.sheet-n { flex: none; width: 28px; height: 28px; border-radius: 50%; background: #0F2A2E; color: #FFFFFF; display: flex; align-items: center; justify-content: center; font-size: 15px }
+.sheet-tag { padding: 3px 12px; border-radius: 999px; background: #0E5C63; color: #FFFFFF; font-size: 14px; font-weight: 600 }
+.fit { width: var(--w); max-width: 100%; overflow-x: auto; box-shadow: 0 1px 2px rgba(15, 42, 46, 0.10), 0 14px 36px rgba(15, 42, 46, 0.14) }
+.fit.scaled { overflow: hidden }
+.fit.fluid { overflow: visible }
+.board { transform-origin: 0 0; font-size: 16px; font-weight: 400; line-height: normal; letter-spacing: normal; text-align: left }
+#board-Kiosk button:focus-visible{outline:3px solid #0E5C63;outline-offset:2px}
+#board-Contact button:focus-visible{outline:3px solid #FFFFFF;outline-offset:2px}
+@media print {
+body { background: #FFFFFF }
+.kit { max-width: none; margin: 0; padding: 0 }
+.kit-head, .sheet-cap { display: none }
+.sheet { margin: 0 }
+.fit { width: auto !important; max-width: none !important; height: auto !important; overflow: visible !important; box-shadow: none }
+.board { transform: none !important }
+@page p-main { size: 1440px 900px; margin: 0 }
+#sheet-Main { page: p-main; width: 1440px }
+@page p-storyboard { size: 1440px 620px; margin: 0 }
+#sheet-Storyboard { page: p-storyboard; width: 1440px }
+@page p-device { size: 1440px 760px; margin: 0 }
+#sheet-Device { page: p-device; width: 1440px }
+@page p-hazards { size: 1440px 760px; margin: 0 }
+#sheet-Hazards { page: p-hazards; width: 1440px }
+@page p-kiosk { size: 1280px 920px; margin: 0 }
+#sheet-Kiosk { page: p-kiosk; width: 1280px }
+#board-Kiosk > div { min-height: 920px !important }
+@page p-contact { size: 390px 844px; margin: 0 }
+#sheet-Contact { page: p-contact; width: 390px }
+#board-Main [style*="box-shadow: inset 0 0 0 2px #C3CEC8, 0 28px 60px rgba(0, 0, 0, 0.45)"] { box-shadow: inset 0 0 0 2px #C3CEC8 !important }
+#board-Device [style*="box-shadow: inset 0 0 0 2px #C3CEC8, 0 18px 36px rgba(15, 42, 46, 0.18)"] { box-shadow: inset 0 0 0 2px #C3CEC8 !important }
+}
+</style>
+</head>
+<body>
+<main class="kit">
+<header class="kit-head">
+<h1 class="kit-title">Siaga Disaster Kit</h1>
+<p class="kit-sub">Design mock, 6 boards: the ad, how it interacts, the device, the hazards, the companion app and the contact phone. Places, readings and translations are sample data.</p>
+</header>
+
+<section class="sheet" id="sheet-Main">
+<h2 class="sheet-cap"><span class="sheet-n">1</span>Ad</h2>
+<div class="fit" style="--w: 1440px" data-w="1440" data-h="900">
+<div class="board" id="board-Main">
+<div style="width: 1440px; height: 900px; box-sizing: border-box; display: flex; font-family: 'Barlow', system-ui, sans-serif; background: #F2F5F3; color: #0F2A2E">
+
+<div style="width: 820px; box-sizing: border-box; padding: 64px; display: flex; flex-direction: column; justify-content: space-between">
+<div style="display: flex; flex-direction: column; gap: 32px">
+
+<div style="display: flex; align-items: center; justify-content: space-between">
+<div style="display: flex; align-items: center; gap: 14px">
+<div aria-hidden="true" style="width: 40px; height: 40px; border-radius: 10px; background: #0F2A2E; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 4px">
+<span style="display: block; width: 20px; height: 5px; border-radius: 3px; background: #2FB380"></span>
+<span style="display: block; width: 20px; height: 5px; border-radius: 3px; background: #F2B01E"></span>
+<span style="display: block; width: 20px; height: 5px; border-radius: 3px; background: #E5533D"></span>
+</div>
+<span style="font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif; font-weight: 700; font-size: 34px; letter-spacing: 0.08em">SIAGA</span>
+</div>
+<span style="font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif; font-weight: 600; font-size: 18px; letter-spacing: 0.14em; color: #3F5557">COMMUNITY DISASTER KIT</span>
+</div>
+
+<h1 style="margin: 0; font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif; font-weight: 700; font-size: 92px; line-height: 0.96; letter-spacing: -0.005em; text-transform: uppercase; text-wrap: balance">The disaster kit that speaks first.</h1>
+
+<p style="margin: 0; max-width: 620px; font-size: 22px; line-height: 1.45; color: #2A4447">Siaga watches for floods, fires and landslides. When danger rises it warns everyone nearby out loud, tells them what to do and where to go, and calls for help.</p>
+
+<div style="display: flex; gap: 12px; flex-wrap: wrap">
+<span style="display: inline-flex; align-items: center; gap: 10px; padding: 10px 18px; border-radius: 999px; background: #FFFFFF; box-shadow: inset 0 0 0 1.5px #C9D4CF; font-weight: 600; font-size: 18px">
+<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0E5C63" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 8c2-2 4-2 6 0s4 2 6 0 4-2 6 0"></path><path d="M2 14c2-2 4-2 6 0s4 2 6 0 4-2 6 0"></path><path d="M2 20c2-2 4-2 6 0s4 2 6 0 4-2 6 0"></path></svg>
+Flood</span>
+<span style="display: inline-flex; align-items: center; gap: 10px; padding: 10px 18px; border-radius: 999px; background: #FFFFFF; box-shadow: inset 0 0 0 1.5px #C9D4CF; font-weight: 600; font-size: 18px">
+<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0E5C63" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3c1 4 5 5 5 10a5 5 0 0 1-10 0c0-2 1-3 2-4 0 2 1 3 2 3 0-3-1-5 1-9z"></path></svg>
+Fire</span>
+<span style="display: inline-flex; align-items: center; gap: 10px; padding: 10px 18px; border-radius: 999px; background: #FFFFFF; box-shadow: inset 0 0 0 1.5px #C9D4CF; font-weight: 600; font-size: 18px">
+<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0E5C63" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20 10 7l4 6 3-4 4 11z"></path><path d="M14 4h.01M18 6h.01M17 2h.01"></path></svg>
+Landslide</span>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 14px; font-size: 20px; line-height: 1.35">
+<div style="display: flex; gap: 14px; align-items: flex-start">
+<svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#0B7A53" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="flex: none; margin-top: 2px"><path d="m5 12 5 5 9-10"></path></svg>
+<span>No phone, no app and no reading needed. You listen and you talk.</span>
+</div>
+<div style="display: flex; gap: 14px; align-items: flex-start">
+<svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#0B7A53" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="flex: none; margin-top: 2px"><path d="m5 12 5 5 9-10"></path></svg>
+<span>Answers in Bahasa Malaysia, Mandarin, Tamil and English.</span>
+</div>
+<div style="display: flex; gap: 14px; align-items: flex-start">
+<svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#0B7A53" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="flex: none; margin-top: 2px"><path d="m5 12 5 5 9-10"></path></svg>
+<span>Shows a visitor the steps and the assembly point in a building they do not know.</span>
+</div>
+</div>
+
+</div>
+<p style="margin: 0; font-size: 15px; color: #3F5557">Concept mock for the Physical AI Hackathon Malaysia. Places and readings are sample data.</p>
+</div>
+
+<div style="flex: 1; box-sizing: border-box; padding: 56px 48px; background: #0F2A2E; color: #FFFFFF; display: flex; flex-direction: column; justify-content: center; gap: 20px">
+
+<span style="font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif; font-weight: 600; font-size: 16px; letter-spacing: 0.14em; color: #A9C2BD">THE RIVER REACHES THE WATCH LINE</span>
+
+<div style="align-self: flex-start; max-width: 420px; padding: 16px 20px; border-radius: 6px 20px 20px 20px; background: #FFFFFF; color: #0F2A2E; display: flex; flex-direction: column; gap: 4px">
+<span style="font-size: 13px; font-weight: 600; letter-spacing: 0.08em; color: #3F5557">KIOSK, WITHOUT BEING ASKED</span>
+<span style="font-size: 22px; font-weight: 600; line-height: 1.25">Air sungai naik. Sila bersedia untuk berpindah.</span>
+<span style="font-size: 15px; color: #3F5557">The river is rising. Get ready to move.</span>
+</div>
+
+<div style="align-self: center; width: 340px; height: 340px; box-sizing: border-box; padding: 20px; border-radius: 44px; background: #E7EBE8; box-shadow: inset 0 0 0 2px #C3CEC8, 0 28px 60px rgba(0, 0, 0, 0.45); display: flex; flex-direction: column; gap: 12px">
+<div aria-hidden="true" style="display: flex; gap: 8px; justify-content: center">
+<span style="display: block; width: 36px; height: 8px; border-radius: 4px; background: #F2B01E"></span>
+<span style="display: block; width: 36px; height: 8px; border-radius: 4px; background: #F2B01E"></span>
+<span style="display: block; width: 36px; height: 8px; border-radius: 4px; background: #F2B01E"></span>
+<span style="display: block; width: 36px; height: 8px; border-radius: 4px; background: #F2B01E"></span>
+<span style="display: block; width: 36px; height: 8px; border-radius: 4px; background: #F2B01E"></span>
+<span style="display: block; width: 36px; height: 8px; border-radius: 4px; background: #F2B01E"></span>
+</div>
+<div style="flex: 1; box-sizing: border-box; padding: 18px 20px; border-radius: 22px; background: #F2B01E; color: #0F2A2E; display: flex; flex-direction: column; justify-content: space-between">
+<div style="display: flex; justify-content: space-between; font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif; font-weight: 700; font-size: 17px; letter-spacing: 0.12em">
+<span>FLOOD</span><span>WATCH</span>
+</div>
+<div style="display: flex; flex-direction: column; gap: 2px">
+<span style="font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif; font-weight: 700; font-size: 62px; line-height: 0.95; text-transform: uppercase">Get ready</span>
+<span style="font-size: 19px; font-weight: 600">Water 14 cm, rising</span>
+</div>
+<span style="font-size: 16px; font-weight: 500; padding-top: 10px; border-top: 2px solid rgba(15, 42, 46, 0.35)">1. Pack medicine and documents</span>
+</div>
+<div aria-hidden="true" style="display: flex; align-items: center; justify-content: space-between; padding: 0 8px">
+<div style="display: flex; gap: 5px">
+<span style="display: block; width: 5px; height: 5px; border-radius: 50%; background: #8E9C96"></span>
+<span style="display: block; width: 5px; height: 5px; border-radius: 50%; background: #8E9C96"></span>
+<span style="display: block; width: 5px; height: 5px; border-radius: 50%; background: #8E9C96"></span>
+<span style="display: block; width: 5px; height: 5px; border-radius: 50%; background: #8E9C96"></span>
+<span style="display: block; width: 5px; height: 5px; border-radius: 50%; background: #8E9C96"></span>
+</div>
+<span style="display: block; width: 44px; height: 14px; border-radius: 7px; background: #0F2A2E"></span>
+</div>
+</div>
+
+<div style="align-self: flex-end; max-width: 380px; padding: 14px 20px; border-radius: 20px 6px 20px 20px; background: #17474D; display: flex; flex-direction: column; gap: 4px">
+<span style="font-size: 13px; font-weight: 600; letter-spacing: 0.08em; color: #BFD4D0">RESIDENT</span>
+<span style="font-size: 21px; font-weight: 600; line-height: 1.25">Ke mana saya perlu pergi?</span>
+<span style="font-size: 15px; color: #BFD4D0">Where should I go?</span>
+</div>
+
+<div style="align-self: flex-start; max-width: 420px; padding: 14px 20px; border-radius: 6px 20px 20px 20px; background: #FFFFFF; color: #0F2A2E; display: flex; flex-direction: column; gap: 4px">
+<span style="font-size: 21px; font-weight: 600; line-height: 1.25">Ke Dewan Serbaguna, ikut Jalan Masjid.</span>
+<span style="font-size: 15px; color: #3F5557">To the community hall, by Jalan Masjid.</span>
+</div>
+
+</div>
+</div>
+</div>
+</div>
+</section>
+
+<section class="sheet" id="sheet-Storyboard">
+<h2 class="sheet-cap"><span class="sheet-n">2</span>How it interacts</h2>
+<div class="fit" style="--w: 1440px" data-w="1440" data-h="620">
+<div class="board" id="board-Storyboard">
+<div style="width: 1440px; height: 620px; box-sizing: border-box; padding: 52px 56px; display: flex; flex-direction: column; gap: 30px; font-family: 'Barlow', system-ui, sans-serif; background: #F2F5F3; color: #0F2A2E">
+
+<div style="display: flex; flex-direction: column; gap: 8px">
+<span style="font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif; font-weight: 600; font-size: 18px; letter-spacing: 0.14em; color: #3F5557">HOW IT INTERACTS</span>
+<h2 style="margin: 0; font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif; font-weight: 700; font-size: 56px; line-height: 1; text-transform: uppercase">From rising water to a phone call, in five beats</h2>
+</div>
+
+<div style="flex: 1; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 20px">
+
+<div style="box-sizing: border-box; padding: 22px; border-radius: 18px; background: #FFFFFF; display: flex; flex-direction: column; gap: 14px">
+<div style="display: flex; align-items: center; gap: 12px">
+<span style="flex: none; width: 34px; height: 34px; border-radius: 50%; background: #0F2A2E; color: #FFFFFF; display: flex; align-items: center; justify-content: center; font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif; font-weight: 700; font-size: 20px">1</span>
+<span style="font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif; font-weight: 700; font-size: 30px; text-transform: uppercase">It senses</span>
+</div>
+<div aria-hidden="true" style="height: 140px; border-radius: 12px; background: #EAF0ED; display: flex; align-items: center; justify-content: center; gap: 14px">
+<div style="position: relative; width: 58px; height: 112px; box-sizing: border-box; border: 2.5px solid #0F2A2E; border-radius: 8px; overflow: hidden; background: #FFFFFF">
+<div style="position: absolute; left: 0; right: 0; bottom: 0; height: 46%; background: #6FB3BD"></div>
+<div style="position: absolute; left: 0; right: 0; bottom: 40%; height: 3px; background: #C98A00"></div>
+<div style="position: absolute; left: 0; right: 0; bottom: 70%; height: 3px; background: #B4231A"></div>
+</div>
+<div style="display: flex; flex-direction: column; justify-content: space-between; height: 112px; font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif; font-weight: 700; font-size: 15px; letter-spacing: 0.08em">
+<span style="color: #B4231A; padding-top: 22px">EVACUATE</span>
+<span style="color: #8A5F00">WATCH</span>
+<span style="color: #0B7A53; padding-bottom: 8px">SAFE</span>
+</div>
+</div>
+<p style="margin: 0; font-size: 17px; line-height: 1.4; color: #2A4447">A sensor reads the hazard every two seconds. For floods, that is the water level against a gauge.</p>
+</div>
+
+<div style="box-sizing: border-box; padding: 22px; border-radius: 18px; background: #FFFFFF; display: flex; flex-direction: column; gap: 14px">
+<div style="display: flex; align-items: center; gap: 12px">
+<span style="flex: none; width: 34px; height: 34px; border-radius: 50%; background: #0F2A2E; color: #FFFFFF; display: flex; align-items: center; justify-content: center; font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif; font-weight: 700; font-size: 20px">2</span>
+<span style="font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif; font-weight: 700; font-size: 30px; text-transform: uppercase">It speaks first</span>
+</div>
+<div aria-hidden="true" style="height: 140px; border-radius: 12px; background: #EAF0ED; display: flex; align-items: center; justify-content: center; gap: 12px">
+<div style="width: 64px; height: 64px; border-radius: 14px; background: #F2B01E; box-shadow: 0 0 0 5px #E1E7E4"></div>
+<svg width="40" height="64" viewBox="0 0 40 64" fill="none" stroke="#0F2A2E" stroke-width="3" stroke-linecap="round"><path d="M6 22c5 6 5 14 0 20"></path><path d="M16 14c9 11 9 25 0 36"></path><path d="M26 6c13 16 13 36 0 52"></path></svg>
+<div style="display: flex; flex-direction: column; gap: 6px; font-size: 14px; font-weight: 600">
+<span style="padding: 3px 10px; border-radius: 999px; background: #FFFFFF">BM</span>
+<span style="padding: 3px 10px; border-radius: 999px; background: #FFFFFF">中文</span>
+<span style="padding: 3px 10px; border-radius: 999px; background: #FFFFFF">தமிழ்</span>
+</div>
+</div>
+<p style="margin: 0; font-size: 17px; line-height: 1.4; color: #2A4447">When the level crosses a line, it warns the room in three languages. Nobody has to ask.</p>
+</div>
+
+<div style="box-sizing: border-box; padding: 22px; border-radius: 18px; background: #FFFFFF; display: flex; flex-direction: column; gap: 14px">
+<div style="display: flex; align-items: center; gap: 12px">
+<span style="flex: none; width: 34px; height: 34px; border-radius: 50%; background: #0F2A2E; color: #FFFFFF; display: flex; align-items: center; justify-content: center; font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif; font-weight: 700; font-size: 20px">3</span>
+<span style="font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif; font-weight: 700; font-size: 30px; text-transform: uppercase">It listens</span>
+</div>
+<div aria-hidden="true" style="height: 140px; box-sizing: border-box; padding: 18px 16px; border-radius: 12px; background: #EAF0ED; display: flex; flex-direction: column; justify-content: center; gap: 10px; font-size: 15px; font-weight: 600">
+<span style="align-self: flex-end; padding: 8px 14px; border-radius: 16px 4px 16px 16px; background: #17474D; color: #FFFFFF">Where do I go?</span>
+<span style="align-self: flex-start; padding: 8px 14px; border-radius: 4px 16px 16px 16px; background: #FFFFFF">The community hall.</span>
+</div>
+<p style="margin: 0; font-size: 17px; line-height: 1.4; color: #2A4447">Anyone can ask a question in their own language, and interrupt the answer.</p>
+</div>
+
+<div style="box-sizing: border-box; padding: 22px; border-radius: 18px; background: #FFFFFF; display: flex; flex-direction: column; gap: 14px">
+<div style="display: flex; align-items: center; gap: 12px">
+<span style="flex: none; width: 34px; height: 34px; border-radius: 50%; background: #0F2A2E; color: #FFFFFF; display: flex; align-items: center; justify-content: center; font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif; font-weight: 700; font-size: 20px">4</span>
+<span style="font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif; font-weight: 700; font-size: 30px; text-transform: uppercase">It guides</span>
+</div>
+<div aria-hidden="true" style="height: 140px; box-sizing: border-box; padding: 16px; border-radius: 12px; background: #EAF0ED; display: flex; flex-direction: column; justify-content: center; gap: 8px; font-size: 14px; font-weight: 600">
+<span style="display: flex; gap: 8px"><span style="color: #3F5557">1</span>Pack medicine</span>
+<span style="display: flex; gap: 8px"><span style="color: #3F5557">2</span>Switch off power</span>
+<span style="display: flex; align-items: center; justify-content: space-between; padding: 8px 12px; border-radius: 8px; background: #0B7A53; color: #FFFFFF">Community hall
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16"></path><path d="m13 5 7 7-7 7"></path></svg>
+</span>
+</div>
+<p style="margin: 0; font-size: 17px; line-height: 1.4; color: #2A4447">The screen shows the steps to take and the way to the evacuation centre or assembly point.</p>
+</div>
+
+<div style="box-sizing: border-box; padding: 22px; border-radius: 18px; background: #FFFFFF; display: flex; flex-direction: column; gap: 14px">
+<div style="display: flex; align-items: center; gap: 12px">
+<span style="flex: none; width: 34px; height: 34px; border-radius: 50%; background: #0F2A2E; color: #FFFFFF; display: flex; align-items: center; justify-content: center; font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif; font-weight: 700; font-size: 20px">5</span>
+<span style="font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif; font-weight: 700; font-size: 30px; text-transform: uppercase">It calls</span>
+</div>
+<div aria-hidden="true" style="height: 140px; border-radius: 12px; background: #EAF0ED; display: flex; align-items: center; justify-content: center">
+<div style="width: 70px; height: 116px; box-sizing: border-box; padding: 8px 6px; border-radius: 12px; background: #0F2A2E; display: flex; flex-direction: column; align-items: center; justify-content: space-between">
+<span style="align-self: stretch; padding: 4px 0; border-radius: 5px; background: #B4231A; color: #FFFFFF; text-align: center; font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif; font-weight: 700; font-size: 12px; letter-spacing: 0.06em">EVACUATE</span>
+<span style="width: 34px; height: 34px; border-radius: 50%; background: #2FB380; display: flex; align-items: center; justify-content: center">
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#0F2A2E" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h4l2 5-3 2a12 12 0 0 0 5 5l2-3 5 2v4a2 2 0 0 1-2 2A17 17 0 0 1 3 6a2 2 0 0 1 2-2z"></path></svg>
+</span>
+</div>
+</div>
+<p style="margin: 0; font-size: 17px; line-height: 1.4; color: #2A4447">At the evacuate level it rings the village contact, who joins a live call with the kiosk.</p>
+</div>
+
+</div>
+</div>
+</div>
+</div>
+</section>
+
+<section class="sheet" id="sheet-Device">
+<h2 class="sheet-cap"><span class="sheet-n">3</span>The device</h2>
+<div class="fit" style="--w: 1440px" data-w="1440" data-h="760">
+<div class="board" id="board-Device">
+<div style="width: 1440px; height: 760px; box-sizing: border-box; padding: 52px 56px; display: flex; flex-direction: column; gap: 32px; font-family: 'Barlow', system-ui, sans-serif; background: #F2F5F3; color: #0F2A2E">
+
+<div style="display: flex; flex-direction: column; gap: 8px">
+<span style="font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif; font-weight: 600; font-size: 18px; letter-spacing: 0.14em; color: #3F5557">THE DEVICE</span>
+<h2 style="margin: 0; font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif; font-weight: 700; font-size: 56px; line-height: 1; text-transform: uppercase">One box, three states you can read across a room</h2>
+</div>
+
+<div style="flex: 1; display: flex; gap: 44px">
+
+<div style="display: flex; gap: 32px">
+
+<div style="width: 290px; display: flex; flex-direction: column; gap: 18px">
+<div style="width: 290px; height: 290px; box-sizing: border-box; padding: 18px; border-radius: 40px; background: #E7EBE8; box-shadow: inset 0 0 0 2px #C3CEC8, 0 18px 36px rgba(15, 42, 46, 0.18); display: flex; flex-direction: column; gap: 11px">
+<div aria-hidden="true" style="display: flex; gap: 7px; justify-content: center">
+<span style="display: block; width: 30px; height: 7px; border-radius: 4px; background: #2FB380"></span>
+<span style="display: block; width: 30px; height: 7px; border-radius: 4px; background: #2FB380"></span>
+<span style="display: block; width: 30px; height: 7px; border-radius: 4px; background: #2FB380"></span>
+<span style="display: block; width: 30px; height: 7px; border-radius: 4px; background: #2FB380"></span>
+<span style="display: block; width: 30px; height: 7px; border-radius: 4px; background: #2FB380"></span>
+<span style="display: block; width: 30px; height: 7px; border-radius: 4px; background: #2FB380"></span>
+</div>
+<div style="flex: 1; box-sizing: border-box; padding: 16px 18px; border-radius: 20px; background: #0B7A53; color: #FFFFFF; display: flex; flex-direction: column; justify-content: space-between">
+<div style="display: flex; justify-content: space-between; font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif; font-weight: 700; font-size: 15px; letter-spacing: 0.12em"><span>FLOOD</span><span>SAFE</span></div>
+<div style="display: flex; flex-direction: column; gap: 2px">
+<span style="font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif; font-weight: 700; font-size: 54px; line-height: 0.95; text-transform: uppercase">All clear</span>
+<span style="font-size: 17px; font-weight: 600">Water 6 cm, steady</span>
+</div>
+<span style="font-size: 15px; font-weight: 500; padding-top: 9px; border-top: 2px solid rgba(255, 255, 255, 0.45)">Ask me anything</span>
+</div>
+<div aria-hidden="true" style="display: flex; align-items: center; justify-content: space-between; padding: 0 8px">
+<div style="display: flex; gap: 5px"><span style="display: block; width: 5px; height: 5px; border-radius: 50%; background: #8E9C96"></span><span style="display: block; width: 5px; height: 5px; border-radius: 50%; background: #8E9C96"></span><span style="display: block; width: 5px; height: 5px; border-radius: 50%; background: #8E9C96"></span><span style="display: block; width: 5px; height: 5px; border-radius: 50%; background: #8E9C96"></span></div>
+<span style="display: block; width: 40px; height: 12px; border-radius: 6px; background: #0F2A2E"></span>
+</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 4px">
+<span style="font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif; font-weight: 700; font-size: 26px; letter-spacing: 0.04em; color: #0B7A53">SAFE</span>
+<span style="font-size: 17px; line-height: 1.4; color: #2A4447">Lights green. It waits, and answers anyone who asks.</span>
+</div>
+</div>
+
+<div style="width: 290px; display: flex; flex-direction: column; gap: 18px">
+<div style="width: 290px; height: 290px; box-sizing: border-box; padding: 18px; border-radius: 40px; background: #E7EBE8; box-shadow: inset 0 0 0 2px #C3CEC8, 0 18px 36px rgba(15, 42, 46, 0.18); display: flex; flex-direction: column; gap: 11px">
+<div aria-hidden="true" style="display: flex; gap: 7px; justify-content: center">
+<span style="display: block; width: 30px; height: 7px; border-radius: 4px; background: #F2B01E"></span>
+<span style="display: block; width: 30px; height: 7px; border-radius: 4px; background: #F2B01E"></span>
+<span style="display: block; width: 30px; height: 7px; border-radius: 4px; background: #F2B01E"></span>
+<span style="display: block; width: 30px; height: 7px; border-radius: 4px; background: #F2B01E"></span>
+<span style="display: block; width: 30px; height: 7px; border-radius: 4px; background: #F2B01E"></span>
+<span style="display: block; width: 30px; height: 7px; border-radius: 4px; background: #F2B01E"></span>
+</div>
+<div style="flex: 1; box-sizing: border-box; padding: 16px 18px; border-radius: 20px; background: #F2B01E; color: #0F2A2E; display: flex; flex-direction: column; justify-content: space-between">
+<div style="display: flex; justify-content: space-between; font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif; font-weight: 700; font-size: 15px; letter-spacing: 0.12em"><span>FLOOD</span><span>WATCH</span></div>
+<div style="display: flex; flex-direction: column; gap: 2px">
+<span style="font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif; font-weight: 700; font-size: 54px; line-height: 0.95; text-transform: uppercase">Get ready</span>
+<span style="font-size: 17px; font-weight: 600">Water 14 cm, rising</span>
+</div>
+<span style="font-size: 15px; font-weight: 500; padding-top: 9px; border-top: 2px solid rgba(15, 42, 46, 0.35)">1. Pack medicine and documents</span>
+</div>
+<div aria-hidden="true" style="display: flex; align-items: center; justify-content: space-between; padding: 0 8px">
+<div style="display: flex; gap: 5px"><span style="display: block; width: 5px; height: 5px; border-radius: 50%; background: #8E9C96"></span><span style="display: block; width: 5px; height: 5px; border-radius: 50%; background: #8E9C96"></span><span style="display: block; width: 5px; height: 5px; border-radius: 50%; background: #8E9C96"></span><span style="display: block; width: 5px; height: 5px; border-radius: 50%; background: #8E9C96"></span></div>
+<span style="display: block; width: 40px; height: 12px; border-radius: 6px; background: #0F2A2E"></span>
+</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 4px">
+<span style="font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif; font-weight: 700; font-size: 26px; letter-spacing: 0.04em; color: #8A5F00">WATCH</span>
+<span style="font-size: 17px; line-height: 1.4; color: #2A4447">Lights amber. It warns the room and shows the first step.</span>
+</div>
+</div>
+
+<div style="width: 290px; display: flex; flex-direction: column; gap: 18px">
+<div style="width: 290px; height: 290px; box-sizing: border-box; padding: 18px; border-radius: 40px; background: #E7EBE8; box-shadow: inset 0 0 0 2px #C3CEC8, 0 18px 36px rgba(15, 42, 46, 0.18); display: flex; flex-direction: column; gap: 11px">
+<div aria-hidden="true" style="display: flex; gap: 7px; justify-content: center">
+<span style="display: block; width: 30px; height: 7px; border-radius: 4px; background: #E5533D"></span>
+<span style="display: block; width: 30px; height: 7px; border-radius: 4px; background: #E5533D"></span>
+<span style="display: block; width: 30px; height: 7px; border-radius: 4px; background: #E5533D"></span>
+<span style="display: block; width: 30px; height: 7px; border-radius: 4px; background: #E5533D"></span>
+<span style="display: block; width: 30px; height: 7px; border-radius: 4px; background: #E5533D"></span>
+<span style="display: block; width: 30px; height: 7px; border-radius: 4px; background: #E5533D"></span>
+</div>
+<div style="flex: 1; box-sizing: border-box; padding: 16px 18px; border-radius: 20px; background: #B4231A; color: #FFFFFF; display: flex; flex-direction: column; justify-content: space-between">
+<div style="display: flex; justify-content: space-between; font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif; font-weight: 700; font-size: 15px; letter-spacing: 0.12em"><span>FLOOD</span><span>EVACUATE</span></div>
+<div style="display: flex; flex-direction: column; gap: 2px">
+<span style="font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif; font-weight: 700; font-size: 54px; line-height: 0.95; text-transform: uppercase">Leave now</span>
+<span style="font-size: 17px; font-weight: 600">Water 22 cm, rising</span>
+</div>
+<span style="font-size: 15px; font-weight: 500; padding-top: 9px; border-top: 2px solid rgba(255, 255, 255, 0.45)">Go to Dewan Serbaguna</span>
+</div>
+<div aria-hidden="true" style="display: flex; align-items: center; justify-content: space-between; padding: 0 8px">
+<div style="display: flex; gap: 5px"><span style="display: block; width: 5px; height: 5px; border-radius: 50%; background: #8E9C96"></span><span style="display: block; width: 5px; height: 5px; border-radius: 50%; background: #8E9C96"></span><span style="display: block; width: 5px; height: 5px; border-radius: 50%; background: #8E9C96"></span><span style="display: block; width: 5px; height: 5px; border-radius: 50%; background: #8E9C96"></span></div>
+<span style="display: block; width: 40px; height: 12px; border-radius: 6px; background: #0F2A2E"></span>
+</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 4px">
+<span style="font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif; font-weight: 700; font-size: 26px; letter-spacing: 0.04em; color: #B4231A">EVACUATE</span>
+<span style="font-size: 17px; line-height: 1.4; color: #2A4447">Lights flash red. It says where to go and calls the village contact.</span>
+</div>
+</div>
+
+</div>
+
+<div style="flex: 1; min-width: 0; display: flex; flex-direction: column; font-size: 17px; line-height: 1.4">
+<div style="display: flex; flex-direction: column; gap: 2px; padding: 0 0 14px">
+<span style="font-weight: 600">Light bar</span>
+<span style="color: #2A4447">Six lights show the level from across a room.</span>
+</div>
+<div style="display: flex; flex-direction: column; gap: 2px; padding: 14px 0; border-top: 1.5px solid #C9D4CF">
+<span style="font-weight: 600">Screen</span>
+<span style="color: #2A4447">The level, the steps to take and where to go.</span>
+</div>
+<div style="display: flex; flex-direction: column; gap: 2px; padding: 14px 0; border-top: 1.5px solid #C9D4CF">
+<span style="font-weight: 600">Sensors</span>
+<span style="color: #2A4447">Plug-in modules for water level, heat and movement.</span>
+</div>
+<div style="display: flex; flex-direction: column; gap: 2px; padding: 14px 0; border-top: 1.5px solid #C9D4CF">
+<span style="font-weight: 600">Microphone and speaker</span>
+<span style="color: #2A4447">For the warning and the conversation.</span>
+</div>
+<div style="display: flex; flex-direction: column; gap: 2px; padding: 14px 0; border-top: 1.5px solid #C9D4CF">
+<span style="font-weight: 600">Help pad</span>
+<span style="color: #2A4447">One touch calls the village contact.</span>
+</div>
+<div style="display: flex; flex-direction: column; gap: 2px; padding: 14px 0; border-top: 1.5px solid #C9D4CF">
+<span style="font-weight: 600">Motion sensor</span>
+<span style="color: #2A4447">It greets whoever walks up and tells them the level.</span>
+</div>
+</div>
+
+</div>
+</div>
+</div>
+</div>
+</section>
+
+<section class="sheet" id="sheet-Hazards">
+<h2 class="sheet-cap"><span class="sheet-n">4</span>Hazards and who it helps</h2>
+<div class="fit" style="--w: 1440px" data-w="1440" data-h="760">
+<div class="board" id="board-Hazards">
+<div style="width: 1440px; height: 760px; box-sizing: border-box; padding: 52px 56px; display: flex; flex-direction: column; gap: 26px; font-family: 'Barlow', system-ui, sans-serif; background: #F2F5F3; color: #0F2A2E">
+
+<div style="display: flex; flex-direction: column; gap: 8px">
+<span style="font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif; font-weight: 600; font-size: 18px; letter-spacing: 0.14em; color: #3F5557">ONE KIT, MANY HAZARDS</span>
+<h2 style="margin: 0; font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif; font-weight: 700; font-size: 56px; line-height: 1; text-transform: uppercase">Add a hazard by adding a profile</h2>
+</div>
+
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px">
+
+<div style="box-sizing: border-box; padding: 24px; border-radius: 18px; background: #FFFFFF; display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; align-items: center; justify-content: space-between">
+<div style="display: flex; align-items: center; gap: 12px">
+<svg aria-hidden="true" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#0E5C63" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 8c2-2 4-2 6 0s4 2 6 0 4-2 6 0"></path><path d="M2 14c2-2 4-2 6 0s4 2 6 0 4-2 6 0"></path><path d="M2 20c2-2 4-2 6 0s4 2 6 0 4-2 6 0"></path></svg>
+<span style="font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif; font-weight: 700; font-size: 36px; text-transform: uppercase">Flood</span>
+</div>
+<span style="padding: 5px 14px; border-radius: 999px; background: #0B7A53; color: #FFFFFF; font-size: 14px; font-weight: 600">Built first</span>
+</div>
+<div style="display: flex; flex-direction: column; gap: 3px">
+<span style="font-size: 13px; font-weight: 600; letter-spacing: 0.1em; color: #3F5557">SENSES WITH</span>
+<span style="font-size: 17px; line-height: 1.4">A distance or camera module reading the river gauge.</span>
+</div>
+<div style="display: flex; flex-direction: column; gap: 3px">
+<span style="font-size: 13px; font-weight: 600; letter-spacing: 0.1em; color: #3F5557">TELLS PEOPLE</span>
+<span style="font-size: 17px; line-height: 1.4">1. Pack medicine and documents.</span>
+<span style="font-size: 17px; line-height: 1.4">2. Switch off power at the mains.</span>
+<span style="font-size: 17px; line-height: 1.4">3. Leave on foot by the marked road.</span>
+</div>
+<div style="display: flex; flex-direction: column; gap: 3px">
+<span style="font-size: 13px; font-weight: 600; letter-spacing: 0.1em; color: #3F5557">SENDS THEM TO</span>
+<span style="font-size: 17px; line-height: 1.4; font-weight: 600">The evacuation centre</span>
+</div>
+</div>
+
+<div style="box-sizing: border-box; padding: 24px; border-radius: 18px; background: #FFFFFF; display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; align-items: center; justify-content: space-between">
+<div style="display: flex; align-items: center; gap: 12px">
+<svg aria-hidden="true" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#0E5C63" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3c1 4 5 5 5 10a5 5 0 0 1-10 0c0-2 1-3 2-4 0 2 1 3 2 3 0-3-1-5 1-9z"></path></svg>
+<span style="font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif; font-weight: 700; font-size: 36px; text-transform: uppercase">Fire</span>
+</div>
+<span style="padding: 5px 14px; border-radius: 999px; background: #0E5C63; color: #FFFFFF; font-size: 14px; font-weight: 600">Next</span>
+</div>
+<div style="display: flex; flex-direction: column; gap: 3px">
+<span style="font-size: 13px; font-weight: 600; letter-spacing: 0.1em; color: #3F5557">SENSES WITH</span>
+<span style="font-size: 17px; line-height: 1.4">A heat module, or a signal from the building's own alarm.</span>
+</div>
+<div style="display: flex; flex-direction: column; gap: 3px">
+<span style="font-size: 13px; font-weight: 600; letter-spacing: 0.1em; color: #3F5557">TELLS PEOPLE</span>
+<span style="font-size: 17px; line-height: 1.4">1. Leave by the stairs, never the lift.</span>
+<span style="font-size: 17px; line-height: 1.4">2. Leave your belongings behind.</span>
+<span style="font-size: 17px; line-height: 1.4">3. Close doors behind you.</span>
+</div>
+<div style="display: flex; flex-direction: column; gap: 3px">
+<span style="font-size: 13px; font-weight: 600; letter-spacing: 0.1em; color: #3F5557">SENDS THEM TO</span>
+<span style="font-size: 17px; line-height: 1.4; font-weight: 600">The assembly point outside</span>
+</div>
+</div>
+
+<div style="box-sizing: border-box; padding: 24px; border-radius: 18px; background: #FFFFFF; display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; align-items: center; justify-content: space-between">
+<div style="display: flex; align-items: center; gap: 12px">
+<svg aria-hidden="true" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#0E5C63" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20 10 7l4 6 3-4 4 11z"></path><path d="M14 4h.01M18 6h.01M17 2h.01"></path></svg>
+<span style="font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif; font-weight: 700; font-size: 36px; text-transform: uppercase">Landslide</span>
+</div>
+<span style="padding: 5px 14px; border-radius: 999px; box-shadow: inset 0 0 0 1.5px #3F5557; color: #2A4447; font-size: 14px; font-weight: 600">Planned</span>
+</div>
+<div style="display: flex; flex-direction: column; gap: 3px">
+<span style="font-size: 13px; font-weight: 600; letter-spacing: 0.1em; color: #3F5557">SENSES WITH</span>
+<span style="font-size: 17px; line-height: 1.4">The built-in motion sensor, fixed to the slope to feel it shift.</span>
+</div>
+<div style="display: flex; flex-direction: column; gap: 3px">
+<span style="font-size: 13px; font-weight: 600; letter-spacing: 0.1em; color: #3F5557">TELLS PEOPLE</span>
+<span style="font-size: 17px; line-height: 1.4">1. Leave by the side away from the slope.</span>
+<span style="font-size: 17px; line-height: 1.4">2. Warn the neighbours below you.</span>
+<span style="font-size: 17px; line-height: 1.4">3. Do not go back to look.</span>
+</div>
+<div style="display: flex; flex-direction: column; gap: 3px">
+<span style="font-size: 13px; font-weight: 600; letter-spacing: 0.1em; color: #3F5557">SENDS THEM TO</span>
+<span style="font-size: 17px; line-height: 1.4; font-weight: 600">Open ground away from the slope</span>
+</div>
+</div>
+
+</div>
+
+<div style="flex: 1; display: flex; flex-direction: column; gap: 14px">
+<span style="font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif; font-weight: 600; font-size: 18px; letter-spacing: 0.14em; color: #3F5557">WHO IT HELPS</span>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px">
+<div style="display: flex; flex-direction: column; gap: 4px; padding-top: 14px; border-top: 2.5px solid #0F2A2E">
+<span style="font-size: 20px; font-weight: 600">Residents without a smartphone</span>
+<span style="font-size: 17px; line-height: 1.4; color: #2A4447">They hear the warning and can ask questions out loud.</span>
+</div>
+<div style="display: flex; flex-direction: column; gap: 4px; padding-top: 14px; border-top: 2.5px solid #0F2A2E">
+<span style="font-size: 20px; font-weight: 600">Visitors in a building they do not know</span>
+<span style="font-size: 17px; line-height: 1.4; color: #2A4447">They are told the steps and the assembly point in their own language.</span>
+</div>
+<div style="display: flex; flex-direction: column; gap: 4px; padding-top: 14px; border-top: 2.5px solid #0F2A2E">
+<span style="font-size: 20px; font-weight: 600">Village leaders and wardens</span>
+<span style="font-size: 17px; line-height: 1.4; color: #2A4447">They get a call the moment the level reaches evacuate.</span>
+</div>
+</div>
+</div>
+
+</div>
+</div>
+</div>
+</section>
+
+<section class="sheet" id="sheet-Kiosk">
+<h2 class="sheet-cap"><span class="sheet-n">5</span>Companion app<span class="sheet-tag">Interactive: press the buttons</span></h2>
+<div class="fit fluid" style="--w: 1280px" data-w="1280" data-h="900">
+<div class="board" id="board-Kiosk">
+<p style="margin: 0; padding: 24px; background: #FFFFFF; font-family: system-ui, sans-serif; font-size: 17px">This board is interactive. Open the file in a web browser to see it.</p>
+</div>
+</div>
+</section>
+
+<section class="sheet" id="sheet-Contact">
+<h2 class="sheet-cap"><span class="sheet-n">6</span>Contact phone<span class="sheet-tag">Interactive: press the buttons</span></h2>
+<div class="fit" style="--w: 390px" data-w="390" data-h="844">
+<div class="board" id="board-Contact">
+<p style="margin: 0; padding: 24px; background: #FFFFFF; font-family: system-ui, sans-serif; font-size: 17px">This board is interactive. Open the file in a web browser to see it.</p>
+</div>
+</div>
+</section>
+</main>
+<script type="text/x-template" id="tpl-Kiosk">
+<div style="box-sizing: border-box; min-height: 900px; padding: 28px 24px; background: #F2F5F3; color: #0F2A2E; font-family: 'Barlow', 'Noto Sans SC', 'Noto Sans Tamil', system-ui, sans-serif">
+<div style="max-width: 1180px; margin: 0 auto; display: flex; flex-direction: column; gap: 20px">
+
+<div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px">
+<div style="display: flex; align-items: center; gap: 12px">
+<div aria-hidden="true" style="width: 36px; height: 36px; border-radius: 9px; background: #0F2A2E; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 3px">
+<span style="display: block; width: 18px; height: 4px; border-radius: 2px; background: #2FB380"></span>
+<span style="display: block; width: 18px; height: 4px; border-radius: 2px; background: #F2B01E"></span>
+<span style="display: block; width: 18px; height: 4px; border-radius: 2px; background: #E5533D"></span>
+</div>
+<span style="font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif; font-weight: 700; font-size: 28px; letter-spacing: 0.08em">SIAGA</span>
+<span style="font-size: 16px; color: #2A4447">{{ place }}</span>
+</div>
+<span style="font-size: 15px; color: #2A4447">Listens in Bahasa Malaysia, Mandarin, Tamil and English</span>
+</div>
+
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; padding: 14px 18px; border-radius: 16px; background: #E4EAE7">
+<span style="font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif; font-weight: 600; font-size: 16px; letter-spacing: 0.14em; color: #2A4447">TRY IT</span>
+<div style="display: flex; flex-wrap: wrap; gap: 8px">
+<sc-for list="{{ hazards }}" as="h" hint-placeholder-count="3">
+<button type="button" onClick="{{ h.pick }}" aria-pressed="{{ h.on }}" style="min-height: 44px; padding: 0 20px; border: 0; border-radius: 999px; font-family: inherit; font-weight: 600; font-size: 16px; cursor: pointer; background: {{ h.bg }}; color: {{ h.fg }}">{{ h.label }}</button>
+</sc-for>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 8px">
+<sc-for list="{{ levels }}" as="l" hint-placeholder-count="3">
+<button type="button" onClick="{{ l.pick }}" aria-pressed="{{ l.on }}" style="min-height: 44px; padding: 0 20px; border: 0; border-radius: 999px; font-family: inherit; font-weight: 600; font-size: 16px; cursor: pointer; background: {{ l.bg }}; color: {{ l.fg }}">{{ l.label }}</button>
+</sc-for>
+</div>
+</div>
+
+<div style="display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px; padding: 28px 32px; border-radius: 22px; background: {{ toneBg }}; color: {{ toneFg }}">
+<div style="display: flex; flex-direction: column; gap: 6px; min-width: 0">
+<span style="font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif; font-weight: 700; font-size: 20px; letter-spacing: 0.14em">{{ hazardName }} · {{ levelWord }}</span>
+<span style="font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif; font-weight: 700; font-size: clamp(56px, 9vw, 104px); line-height: 0.95; text-transform: uppercase">{{ head }}</span>
+</div>
+<span style="font-size: 26px; font-weight: 600">{{ reading }}</span>
+</div>
+
+<div style="display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start">
+
+<div style="flex: 1 1 360px; min-width: 0; display: flex; flex-direction: column; gap: 20px">
+
+<div style="padding: 24px; border-radius: 18px; background: #FFFFFF; display: flex; flex-direction: column; gap: 14px">
+<span style="font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif; font-weight: 600; font-size: 16px; letter-spacing: 0.14em; color: #3F5557">WHAT TO DO</span>
+<sc-for list="{{ steps }}" as="s" hint-placeholder-count="3">
+<div style="display: flex; gap: 14px; align-items: flex-start">
+<span style="flex: none; width: 34px; height: 34px; border-radius: 50%; background: #0F2A2E; color: #FFFFFF; display: flex; align-items: center; justify-content: center; font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif; font-weight: 700; font-size: 20px">{{ s.n }}</span>
+<span style="font-size: 21px; line-height: 1.35; padding-top: 3px">{{ s.t }}</span>
+</div>
+</sc-for>
+</div>
+
+<div style="padding: 24px; border-radius: 18px; background: #0B7A53; color: #FFFFFF; display: flex; gap: 18px; align-items: center">
+<svg aria-hidden="true" width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M4 12h16"></path><path d="m13 5 7 7-7 7"></path></svg>
+<div style="display: flex; flex-direction: column; gap: 2px; min-width: 0">
+<span style="font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif; font-weight: 600; font-size: 16px; letter-spacing: 0.14em">WHERE TO GO</span>
+<span style="font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif; font-weight: 700; font-size: 38px; line-height: 1.05; text-transform: uppercase">{{ where }}</span>
+<span style="font-size: 17px; line-height: 1.4">{{ route }}</span>
+</div>
+</div>
+
+</div>
+
+<div style="flex: 1.2 1 420px; min-width: 0; padding: 24px; border-radius: 18px; background: #FFFFFF; display: flex; flex-direction: column; gap: 14px">
+<span style="font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif; font-weight: 600; font-size: 16px; letter-spacing: 0.14em; color: #3F5557">CONVERSATION</span>
+<sc-for list="{{ talk }}" as="m" hint-placeholder-count="3">
+<div style="align-self: {{ m.align }}; max-width: 86%; padding: 12px 18px; border-radius: {{ m.radius }}; background: {{ m.bg }}; color: {{ m.fg }}; display: flex; flex-direction: column; gap: 3px">
+<span style="font-size: 12px; font-weight: 600; letter-spacing: 0.08em; color: {{ m.dim }}">{{ m.who }}</span>
+<span style="font-size: 20px; font-weight: 500; line-height: 1.3">{{ m.t }}</span>
+<span style="font-size: 15px; color: {{ m.dim }}">{{ m.s }}</span>
+</div>
+</sc-for>
+<div style="display: flex; align-items: center; gap: 16px; padding-top: 14px; border-top: 1.5px solid #D5DDD9">
+<button type="button" aria-label="Hold to talk" style="flex: none; width: 64px; height: 64px; border: 0; border-radius: 50%; background: #0E5C63; color: #FFFFFF; cursor: pointer; display: flex; align-items: center; justify-content: center">
+<svg aria-hidden="true" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"></rect><path d="M5 11a7 7 0 0 0 14 0"></path><path d="M12 18v3"></path></svg>
+</button>
+<div style="display: flex; flex-direction: column; gap: 2px">
+<span style="font-size: 19px; font-weight: 600">Hold to talk</span>
+<span style="font-size: 15px; color: #2A4447">Or just speak. You can interrupt at any time.</span>
+</div>
+</div>
+</div>
+
+</div>
+
+<p style="margin: 0; font-size: 14px; color: #3F5557">Sample data. Places, readings and translations are examples.</p>
+
+</div>
+</div>
+</script>
+<script type="text/x-template" id="tpl-Contact">
+<div style="width: 390px; height: 844px; box-sizing: border-box; padding: 28px 22px 26px; background: #0F2A2E; color: #FFFFFF; font-family: 'Barlow', system-ui, sans-serif; display: flex; flex-direction: column; gap: 20px">
+
+<div style="display: flex; align-items: center; justify-content: space-between">
+<div style="display: flex; align-items: center; gap: 10px">
+<div aria-hidden="true" style="width: 30px; height: 30px; border-radius: 8px; background: #FFFFFF; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 3px">
+<span style="display: block; width: 15px; height: 3.5px; border-radius: 2px; background: #0B7A53"></span>
+<span style="display: block; width: 15px; height: 3.5px; border-radius: 2px; background: #C98A00"></span>
+<span style="display: block; width: 15px; height: 3.5px; border-radius: 2px; background: #B4231A"></span>
+</div>
+<span style="font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif; font-weight: 700; font-size: 24px; letter-spacing: 0.08em">SIAGA</span>
+</div>
+<span style="font-size: 15px; color: #BFD4D0">{{ status }}</span>
+</div>
+
+<div style="padding: 22px; border-radius: 20px; background: #B4231A; display: flex; flex-direction: column; gap: 8px">
+<span style="font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif; font-weight: 700; font-size: 17px; letter-spacing: 0.14em">FLOOD · EVACUATE</span>
+<span style="font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif; font-weight: 700; font-size: 54px; line-height: 0.95; text-transform: uppercase">Evacuate level reached</span>
+<span style="font-size: 20px; font-weight: 600">Water 22 cm, rising</span>
+<span style="font-size: 16px">Kiosk 1, Kampung Contoh riverside</span>
+</div>
+
+<sc-if value="{{ ringing }}" hint-placeholder-val="{{ true }}">
+<div style="flex: 1; display: flex; flex-direction: column; justify-content: space-between; gap: 20px">
+<div style="display: flex; flex-direction: column; font-size: 18px; line-height: 1.35">
+<div style="display: flex; gap: 12px; align-items: flex-start; padding: 13px 0">
+<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#2FB380" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="flex: none; margin-top: 2px"><path d="m5 12 5 5 9-10"></path></svg>
+<span>Residents warned out loud in three languages</span>
+</div>
+<div style="display: flex; gap: 12px; align-items: flex-start; padding: 13px 0; border-top: 1.5px solid #2B4A4E">
+<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#2FB380" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="flex: none; margin-top: 2px"><path d="m5 12 5 5 9-10"></path></svg>
+<span>People sent to Dewan Serbaguna by Jalan Masjid</span>
+</div>
+<div style="display: flex; gap: 12px; align-items: flex-start; padding: 13px 0; border-top: 1.5px solid #2B4A4E">
+<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#F2B01E" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="flex: none; margin-top: 2px"><path d="M5 4h4l2 5-3 2a12 12 0 0 0 5 5l2-3 5 2v4a2 2 0 0 1-2 2A17 17 0 0 1 3 6a2 2 0 0 1 2-2z"></path></svg>
+<span>The kiosk is calling you now</span>
+</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 12px">
+<button type="button" onClick="{{ answer }}" style="min-height: 64px; border: 0; border-radius: 18px; background: #2FB380; color: #0F2A2E; font-family: inherit; font-weight: 600; font-size: 22px; cursor: pointer">Answer</button>
+<button type="button" style="min-height: 52px; border: 0; border-radius: 18px; background: transparent; box-shadow: inset 0 0 0 1.5px #6F8E8B; color: #FFFFFF; font-family: inherit; font-weight: 600; font-size: 18px; cursor: pointer">Not now</button>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{ inCall }}" hint-placeholder-val="{{ false }}">
+<div style="flex: 1; display: flex; flex-direction: column; justify-content: space-between; gap: 20px">
+<div style="display: flex; flex-direction: column; gap: 14px">
+<div style="padding: 14px 18px; border-radius: 6px 18px 18px 18px; background: #FFFFFF; color: #0F2A2E; display: flex; flex-direction: column; gap: 3px">
+<span style="font-size: 12px; font-weight: 600; letter-spacing: 0.08em; color: #3F5557">KIOSK, TO THE ROOM</span>
+<span style="font-size: 19px; font-weight: 500; line-height: 1.3">Sila berpindah sekarang ke Dewan Serbaguna.</span>
+<span style="font-size: 15px; color: #3F5557">Please move now to the community hall.</span>
+</div>
+<span style="font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif; font-weight: 600; font-size: 16px; letter-spacing: 0.14em; color: #BFD4D0">YOUR NEXT STEPS</span>
+<div style="display: flex; flex-direction: column; gap: 10px; font-size: 18px; line-height: 1.35">
+<span>1. Open Dewan Serbaguna.</span>
+<span>2. Check the households nearest the river.</span>
+<span>3. Speak to the residents through the kiosk.</span>
+</div>
+</div>
+<div style="display: flex; gap: 12px">
+<button type="button" style="flex: 1; min-height: 60px; border: 0; border-radius: 18px; background: transparent; box-shadow: inset 0 0 0 1.5px #6F8E8B; color: #FFFFFF; font-family: inherit; font-weight: 600; font-size: 18px; cursor: pointer">Mute</button>
+<button type="button" onClick="{{ end }}" style="flex: 1; min-height: 60px; border: 0; border-radius: 18px; background: #FFFFFF; color: #B4231A; font-family: inherit; font-weight: 600; font-size: 18px; cursor: pointer">End call</button>
+</div>
+</div>
+</sc-if>
+
+</div>
+</script>
+<script>
+
+class DCLogic {
+  constructor() { this.props = {}; }
+  setState(patch) {
+    this.state = Object.assign({}, this.state, patch);
+    if (this.onChange) this.onChange();
+  }
+}
+function dcRender(tpl, vals, acts) {
+  var esc = function (s) {
+    return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  };
+  var get = function (scope, p) {
+    return p.trim().split('.').reduce(function (o, k) { return o == null ? undefined : o[k]; }, scope);
+  };
+  function fill(src, scope) {
+    src = src.replace(/<sc-for\s+list="\{\{([^}]+)\}\}"\s+as="([^"]+)"[^>]*>([\s\S]*?)<\/sc-for>/g, function (_, list, as, inner) {
+      return (get(scope, list) || []).map(function (item) {
+        var s = Object.assign({}, scope); s[as] = item; return fill(inner, s);
+      }).join('');
+    });
+    src = src.replace(/<sc-if\s+value="\{\{([^}]+)\}\}"[^>]*>([\s\S]*?)<\/sc-if>/g, function (_, v, inner) {
+      return get(scope, v) ? fill(inner, scope) : '';
+    });
+    src = src.replace(/\sonClick="\{\{([^}]+)\}\}"/g, function (_, p) {
+      acts.push(get(scope, p)); return ' data-act="' + (acts.length - 1) + '"';
+    });
+    return src.replace(/\{\{([^}]+)\}\}/g, function (_, p) {
+      var v = get(scope, p); return v == null ? '' : esc(v);
+    });
+  }
+  return fill(tpl, vals);
+}
+
+(function () {
+  // Shrink the fixed-size boards to the width of the window.
+  function fit() {
+    document.querySelectorAll('.fit:not(.fluid)').forEach(function (el) {
+      var w = +el.dataset.w, h = +el.dataset.h, board = el.firstElementChild;
+      el.style.height = '';
+      board.style.transform = '';
+      el.classList.remove('scaled');
+      var s = Math.min(1, el.clientWidth / w);
+      if (s < 1) {
+        board.style.transform = 'scale(' + s + ')';
+        el.style.height = (h * s) + 'px';
+        el.classList.add('scaled');
+      }
+    });
+  }
+  fit();
+  window.addEventListener('resize', fit);
+
+  // The two interactive boards: draw again whenever a button changes their state.
+  var COMPONENTS = {};
+COMPONENTS["Kiosk"] = (function () {
+class Component extends DCLogic {
+state = { hazard: 'flood', level: 1 };
+
+renderVals() {
+const st = this.state || {};
+const hz = st.hazard || 'flood';
+const lv = st.level == null ? 1 : st.level;
+
+const DATA = {
+flood: {
+name: 'Flood',
+place: 'Kiosk 1, Kampung Contoh riverside',
+levels: [
+{ head: 'All clear', reading: 'Water 6 cm, steady', where: 'No need to move', route: 'If that changes, the evacuation centre is Dewan Serbaguna.',
+steps: ['Nothing to do right now.', 'Ask the kiosk if you are unsure.'],
+talk: [[0, 'Air naik tak?', 'Is the water rising?'], [1, 'Tidak. Paras air 6 sentimeter dan stabil.', 'No. The water is at 6 centimetres and steady.']] },
+{ head: 'Get ready', reading: 'Water 14 cm, rising', where: 'Dewan Serbaguna', route: 'By Jalan Masjid. Stay off the riverside path.',
+steps: ['Pack medicine and documents.', 'Switch off power at the mains.', 'Move valuables off the floor.'],
+talk: [[2, 'Air sungai naik. Sila bersedia untuk berpindah.', 'The river is rising. Get ready to move.'], [0, 'Ke mana saya perlu pergi?', 'Where should I go?'], [1, 'Ke Dewan Serbaguna, ikut Jalan Masjid.', 'To the community hall, by Jalan Masjid.']] },
+{ head: 'Leave now', reading: 'Water 22 cm, rising', where: 'Dewan Serbaguna', route: 'By Jalan Masjid. Stay off the riverside path.',
+steps: ['Leave now, on foot.', 'Take only medicine and documents.', 'Help neighbours who need it.'],
+talk: [[2, 'Sila berpindah sekarang ke Dewan Serbaguna.', 'Please move now to the community hall.'], [1, 'Ketua kampung sedang dihubungi.', 'The village head is being called.']] }
+]
+},
+fire: {
+name: 'Fire',
+place: 'Kiosk 2, lobby of Menara Contoh',
+levels: [
+{ head: 'All clear', reading: 'No heat detected', where: 'No need to move', route: 'If that changes, the assembly point is the car park opposite the main entrance.',
+steps: ['Nothing to do right now.', 'Note where the nearest stairs are.'],
+talk: [[0, 'Where is the fire exit?', ''], [1, 'The stairs are to your left, past the lifts.', '']] },
+{ head: 'Stand by', reading: 'Heat detected on level 3', where: 'Stay near the stairs', route: 'Wait for the next announcement before you leave.',
+steps: ['Stop what you are doing.', 'Find the nearest stairs.', 'Wait for the next announcement.'],
+talk: [[2, 'Heat has been detected on level 3. Please stand by.', ''], [0, '我需要离开吗?', 'Do I need to leave?'], [1, '暂时不用。请留在楼梯附近。', 'Not yet. Please stay near the stairs.']] },
+{ head: 'Leave now', reading: 'Fire alarm active', where: 'Assembly point A', route: 'The car park opposite the main entrance.',
+steps: ['Leave by the stairs, never the lift.', 'Leave your belongings behind.', 'Close doors behind you.'],
+talk: [[2, 'Fire alarm. Leave the building now by the stairs.', ''], [0, '集合点在哪里?', 'Where is the assembly point?'], [1, '从正门出去,到对面的停车场。', 'Out of the main entrance, to the car park opposite.']] }
+]
+},
+landslide: {
+name: 'Landslide',
+place: 'Kiosk 3, Taman Contoh hillside',
+levels: [
+{ head: 'Slope steady', reading: 'No movement', where: 'No need to move', route: 'If that changes, go to the field by the surau.',
+steps: ['Nothing to do right now.', 'Report new cracks in walls or ground.'],
+talk: [[0, 'Is the slope safe today?', ''], [1, 'Yes. No movement has been measured.', '']] },
+{ head: 'Get ready', reading: 'Slope tilt 1 degree, moving', where: 'Field by the surau', route: 'Walk along Jalan Contoh 2, away from the slope.',
+steps: ['Pack medicine and documents.', 'Move to rooms away from the slope.', 'Be ready to leave on foot.'],
+talk: [[2, 'The slope has started to move. Get ready to leave.', ''], [0, 'நான் என்ன செய்ய வேண்டும்?', 'What should I do?'], [1, 'மருந்துகளையும் ஆவணங்களையும் எடுத்து வையுங்கள்.', 'Pack your medicine and documents.']] },
+{ head: 'Leave now', reading: 'Slope tilt 4 degrees, moving', where: 'Field by the surau', route: 'Walk along Jalan Contoh 2, away from the slope.',
+steps: ['Leave by the side away from the slope.', 'Warn the neighbours below you.', 'Do not go back to look.'],
+talk: [[2, 'The slope is moving. Leave now, away from the slope.', ''], [0, 'நான் எங்கே செல்ல வேண்டும்?', 'Where should I go?'], [1, 'சூராவ் அருகிலுள்ள திடலுக்குச் செல்லுங்கள்.', 'Go to the field by the surau.']] }
+]
+}
+};
+
+const WORDS = ['Safe', 'Watch', 'Evacuate'];
+const TONES = [
+{ bg: '#0B7A53', fg: '#FFFFFF' },
+{ bg: '#F2B01E', fg: '#0F2A2E' },
+{ bg: '#B4231A', fg: '#FFFFFF' }
+];
+const h = DATA[hz];
+const L = h.levels[lv];
+const tone = TONES[lv];
+const pill = (on) => (on ? { bg: '#0F2A2E', fg: '#FFFFFF' } : { bg: '#FFFFFF', fg: '#0F2A2E' });
+const WHO = ['RESIDENT', 'KIOSK', 'KIOSK, WITHOUT BEING ASKED'];
+
+return {
+place: h.place,
+hazards: ['flood', 'fire', 'landslide'].map((id) => ({
+label: DATA[id].name, on: id === hz ? 'true' : 'false', ...pill(id === hz),
+pick: () => this.setState({ hazard: id })
+})),
+levels: WORDS.map((w, i) => ({
+label: w, on: i === lv ? 'true' : 'false', ...pill(i === lv),
+pick: () => this.setState({ level: i })
+})),
+toneBg: tone.bg,
+toneFg: tone.fg,
+hazardName: h.name.toUpperCase(),
+levelWord: WORDS[lv].toUpperCase(),
+head: L.head,
+reading: L.reading,
+steps: L.steps.map((t, i) => ({ n: i + 1, t: t })),
+where: L.where,
+route: L.route,
+talk: L.talk.map((m) => {
+const kiosk = m[0] > 0;
+return {
+who: WHO[m[0]], t: m[1], s: m[2],
+align: kiosk ? 'flex-start' : 'flex-end',
+radius: kiosk ? '6px 18px 18px 18px' : '18px 6px 18px 18px',
+bg: kiosk ? '#EAF0ED' : '#17474D',
+fg: kiosk ? '#0F2A2E' : '#FFFFFF',
+dim: kiosk ? '#3F5557' : '#BFD4D0'
+};
+})
+};
+}
+}
+return Component;
+})();
+COMPONENTS["Contact"] = (function () {
+class Component extends DCLogic {
+state = { answered: false };
+
+renderVals() {
+const answered = !!(this.state && this.state.answered);
+return {
+ringing: !answered,
+inCall: answered,
+status: answered ? 'On a live call' : 'Incoming call',
+answer: () => this.setState({ answered: true }),
+end: () => this.setState({ answered: false })
+};
+}
+}
+return Component;
+})();
+  Object.keys(COMPONENTS).forEach(function (id) {
+    var mount = document.getElementById('board-' + id);
+    var tpl = document.getElementById('tpl-' + id).textContent;
+    var logic = new COMPONENTS[id]();
+    var acts = [];
+    function draw() {
+      var active = document.activeElement;
+      var keep = active && mount.contains(active) ? active.getAttribute('data-act') : null;
+      acts = [];
+      mount.innerHTML = dcRender(tpl, logic.renderVals(), acts);
+      if (keep != null) {
+        var again = mount.querySelector('[data-act="' + keep + '"]');
+        if (again) again.focus();
+      }
+    }
+    logic.onChange = draw;
+    mount.addEventListener('click', function (e) {
+      var el = e.target.closest('[data-act]');
+      if (el && mount.contains(el)) {
+        var fn = acts[+el.getAttribute('data-act')];
+        if (typeof fn === 'function') fn();
+      }
+    });
+    draw();
+  });
+})();
+</script>
+</body>
+</html>

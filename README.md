@@ -22,7 +22,14 @@ Flash floods hit the Klang Valley again and again in 2026: eight vehicles were t
 |---|---|---|
 | [`web/`](web/) | Main backend and kiosk web app | Web team |
 | [`device/`](device/) | ESP-Mosaico firmware: sensors, screen, LEDs, siren | Device team |
-| [`resident-app/`](resident-app/) | Kiosk page, resident phone app, village-contact phone page and camera sensor on the Agora Next.js quickstart, with the flood logic and voice agent | Prototype |
+| [`resident-app/`](resident-app/) | Kiosk page, resident phone app, village-contact phone page and camera sensor on the Agora Next.js quickstart, with the flood logic and voice agent | Prototype, now growing into the citizen app |
+| [`docs/`](docs/) | The shared plan: spec, progress sheets, the contract between the two apps, design mock, device handover | Shared |
+
+## Plan and progress
+- **The plan:** [docs/SPEC.md](docs/SPEC.md). One spec for the whole system.
+- **Progress:** [docs/progress/web.md](docs/progress/web.md) for the web and backend, [docs/progress/citizen-app.md](docs/progress/citizen-app.md) for the citizen app. Each side updates only its own sheet.
+- **Between the two apps:** [docs/CONTRACT.md](docs/CONTRACT.md) lists what the citizen app gets from the backend and whether each piece is ready.
+- **Working with an AI agent:** [AGENTS.md](AGENTS.md) tells every agent to check the other side's updates first (`sh scripts/team-status.sh`) and to record its own.
 
 ### Pages in `resident-app`
 | Path | Who opens it | What it does |
