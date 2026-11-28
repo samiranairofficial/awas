@@ -25,7 +25,7 @@ export function DeviceBoard() {
 
   if (loading && !data) {
     return (
-      <ul className="grid gap-3 md:grid-cols-2" aria-busy="true" aria-label="Loading kiosks">
+      <ul className="grid grid-cols-1 gap-3 md:grid-cols-2" aria-busy="true" aria-label="Loading kiosks">
         {[0, 1, 2, 3].map((i) => (
           <li key={i} className="h-40 animate-pulse rounded-[18px] border bg-white" style={{ borderColor: LINE }} />
         ))}
@@ -57,7 +57,7 @@ export function DeviceBoard() {
           Lost contact with the server. Showing the last known levels.
         </p>
       )}
-      <ul className="grid gap-3 md:grid-cols-2">
+      <ul className="grid grid-cols-1 gap-3 md:grid-cols-2">
         {data.devices.map((d) => {
           const status = statusOf(d.hazard, d.level);
           const sensor = sensorLine(d, now);

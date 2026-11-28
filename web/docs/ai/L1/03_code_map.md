@@ -2,6 +2,18 @@
 
 > Directory-level ownership map and where to change behavior safely.
 
+## AWAS Additions
+
+- `lib/flood-state.ts`: per-device state, level rules (three readings in a row), rerouting, and write-through to the database. `ready()` before use, `commit()` after a change.
+- `lib/kiosk-agent.ts`: one agent session per kiosk, prompt built from the site's plan, speak-first on changes.
+- `lib/sites.ts`, `lib/site-views.ts`, `lib/sample-data.ts`: districts, areas, sites, centres, and the Klang Valley sample data.
+- `lib/db/` and `drizzle/`: SQLite tables through Drizzle, connection, seeding, migrations.
+- `lib/api.ts`: `resolveDevice()` and `bad()` for route handlers.
+- `app/api/level`, `kiosk`, `devices`, `areas`, `sites`: AWAS routes.
+- `app/kiosk/[device]`, `app/simulator`, `app/page.tsx`: kiosk per device, simulator, entry page.
+- `components/awas/`: shared AWAS look (type, colours, level badge, page frame). `components/DeviceContext.tsx`: which kiosk a screen is showing.
+- `hooks/use-live.ts`: keeps a screen up to date with a route.
+
 ## Top-Level Layout
 
 ```text

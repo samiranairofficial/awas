@@ -1,6 +1,19 @@
 # Agent Development Guide
 
-This guide is for coding agents making changes in `agent-quickstart-nextjs`.
+This guide is for coding agents making changes in `awas/web`: the AWAS main backend and authority web, built on the Agora Next.js quickstart.
+
+## AWAS: read this first
+
+- This folder is the one backend for AWAS. `../resident-app` is the citizen app and belongs to another workstream. Do not edit it.
+- The plan, fixed decisions and build phases live in `docs/` at the repo root, with the repo's root `AGENTS.md`. Read them before starting, and update the web progress sheet in the same change as the work. Start a phase only after its plan is approved.
+- [README.md](./README.md) lists every screen, route and setting in this folder.
+- **The device contract never changes.** `POST /api/level` and its reply are read by the Mosaico firmware by text search for fixed keys. Do not rename, remove or nest those keys. See `../docs/HANDOVER.md`.
+- **Every route awaits `ready()` first** (or `resolveDevice()`, which does). It prepares the database and loads device state. After a change, **await `commit()`** before replying so the change is stored.
+- **State is per device.** Functions in `lib/flood-state.ts` and `lib/kiosk-agent.ts` take a device id. A request without one is for `kiosk-1`, the real Mosaico.
+- **The agent only speaks from the site's own plan.** Evacuation steps, exits, assembly point and centres come from the site record. Never add invented places or routes to a prompt.
+- After changing `lib/db/schema.ts`, run `pnpm run db:generate` and commit the new migration in `drizzle/`.
+- New routes get a check in `scripts/verify-api-contracts.ts`. The checks run against a throwaway database.
+- All places, centres, roads and contacts are sample data and every screen says so.
 
 ## How to Load
 

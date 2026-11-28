@@ -44,6 +44,8 @@ const PADS: { lang: Lang; label: string }[] = [
   { lang: 'en', label: 'EN' },
 ];
 const SEND_EVERY_MS = 2000;
+// Fast enough to count as "rising" under the demo time scale, so the countdown shows.
+const POUR_STEP_CM = 1;
 
 const button =
   'inline-flex items-center justify-center gap-2 rounded-lg border px-3 py-2 text-sm font-medium hover:bg-neutral-50 disabled:opacity-50';
@@ -149,7 +151,7 @@ export default function SimulatorPage() {
     const id = setInterval(() => {
       let next = cmRef.current;
       if (pour) {
-        next = Math.min(maxCm, Math.round((next + 0.5) * 10) / 10);
+        next = Math.min(maxCm, Math.round((next + POUR_STEP_CM) * 10) / 10);
         setCm(next);
       }
       sendReading(next);
@@ -188,7 +190,7 @@ export default function SimulatorPage() {
         </p>
       )}
 
-      <div className="grid gap-4 lg:grid-cols-[18rem_1fr]">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[18rem_minmax(0,1fr)]">
         {/* Which kiosk */}
         <Card title="Kiosk" className="self-start">
           {!devices.data ? (
@@ -231,14 +233,14 @@ export default function SimulatorPage() {
             </p>
           </Card>
         ) : (
-          <div className="grid gap-4 md:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             {/* Result */}
             <Card
               title="What the kiosk is doing"
               aside={<LevelBadge status={status} />}
               className="md:col-span-2"
             >
-              <div className="grid gap-5 sm:grid-cols-[11rem_1fr]">
+              <div className="grid grid-cols-1 gap-5 sm:grid-cols-[11rem_minmax(0,1fr)]">
                 <div>
                   <div
                     className="flex aspect-square w-44 flex-col justify-between rounded-2xl p-3 text-white"
@@ -337,7 +339,7 @@ export default function SimulatorPage() {
               <p className="mt-3 text-xs" style={{ color: MUTED }}>
                 {auto
                   ? pour
-                    ? 'Sending a reading every 2 s, 0.5 cm higher each time.'
+                    ? `Sending a reading every 2 s, ${POUR_STEP_CM} cm higher each time.`
                     : 'Sending this height every 2 s.'
                   : 'The level changes only after three readings in a row agree, so one reading alone does not move it.'}
               </p>

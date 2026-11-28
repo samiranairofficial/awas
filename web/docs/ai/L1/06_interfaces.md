@@ -2,6 +2,18 @@
 
 > Contracts at repo boundaries: API routes, env vars, runtime events, and shared TypeScript payloads.
 
+## AWAS Routes (added on top of the quickstart)
+
+This folder is the AWAS backend. The full list with fields is in the root `README.md` of this folder. In short:
+
+- Every device route takes `?device=<id>`; without it the request is for `kiosk-1`. An unknown device or site returns `404`.
+- `POST /api/level`: a device reading in, the device's screen instructions out. The firmware reads the reply by text search for `level`, `hazard`, `lang`, `siren`, `powerOut`, `waterCm`, and `screen.color`, `title`, `line`, `sub`, `night`. These keys must not change. Also accepts `device_id` in the body. A field with a bad value is dropped, not rejected.
+- `GET /api/kiosk`, `POST /api/kiosk`: one kiosk's full state and its controls (`action`: `level`, `water`, `area`, `hazard`, `language`, `power`, `presence`, `call`, `note`, `config`, `reset`).
+- `GET /api/devices`, `GET /api/devices/[id]`: device list, and one device with stored readings.
+- `GET /api/areas`, `GET /api/sites`, `GET /api/sites/[id]`: areas and sites with current level, and a site's own evacuation plan and centres. The citizen app reads these.
+- `POST /api/invite-agent` also takes `device_id`; the agent session is kept per kiosk. `POST /api/stop-conversation` clears the session of the kiosk that agent belonged to.
+- Env: `AWAS_DB_URL` (default `file:./data/awas.db`), `FLOOD_*` thresholds, `KIOSK_TIME_SCALE`.
+
 ## HTTP Route Contracts
 
 ### `GET /api/generate-agora-token`

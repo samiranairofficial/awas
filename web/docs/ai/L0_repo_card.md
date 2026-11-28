@@ -1,6 +1,6 @@
-# Agora Conversational AI Next.js Quickstart — Repo Card
+# AWAS Web — Repo Card
 
-> Official Next.js quickstart for building browser-based voice AI agents with Agora Conversational AI Engine.
+> The AWAS main backend and authority web, built on the official Agora Conversational AI Next.js quickstart. The quickstart docs below still describe the voice agent plumbing; AWAS additions are summarised at the top of `L1/03_code_map.md` and `L1/06_interfaces.md`.
 
 ## Identity
 
@@ -14,7 +14,7 @@
 | Recipe Role | base |
 | Recipe Version | 0.1.0 |
 | Recipe Status | stable |
-| Last Reviewed | 2026-09-24 |
+| Last Reviewed | 2026-11-28 |
 
 ## L1 — Summaries
 
