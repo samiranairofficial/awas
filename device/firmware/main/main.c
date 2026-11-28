@@ -123,6 +123,58 @@ static const awas_network_t s_networks[] = AWAS_NETWORKS;
 #define NETWORK_COUNT (sizeof(s_networks) / sizeof(s_networks[0]))
 static volatile int s_net_index;
 static int s_connect_failures;
+static char s_server_url[96];       /* URL in use; starts as the network's configured URL */
+static esp_ip4_addr_t s_local_ip;   /* our address, used to scan neighbours for the backend */
+
+static void use_configured_url(void)
+{
+    strlcpy(s_server_url, s_networks[s_net_index].url, sizeof(s_server_url));
+}
+
+/* Quick GET to see whether an AWAS backend answers at this address. */
+static bool backend_answers(const char *url)
+{
+    esp_http_client_config_t config = {.url = url, .method = HTTP_METHOD_GET, .timeout_ms = 400};
+    esp_http_client_handle_t client = esp_http_client_init(&config);
+    if (!client) {
+        return false;
+    }
+    esp_err_t err = esp_http_client_perform(client);
+    int status = esp_http_client_get_status_code(client);
+    esp_http_client_cleanup(client);
+    return err == ESP_OK && status == 200;
+}
+
+/* The configured laptop IP is often stale (hotspots hand out a new one each
+ * time), so probe the neighbours on our own subnet for a backend on port 3000. */
+static bool discover_backend(void)
+{
+    uint32_t ip = ntohl(s_local_ip.addr);
+    if (ip == 0) {
+        return false;
+    }
+    uint32_t base = ip & 0xFFFFFF00u;
+    uint32_t low = ip & 0xFF;
+    /* Phone hotspots use x.x.x.1-14; scan around our own address first. */
+    for (uint32_t off = 1; off <= 30; off++) {
+        uint32_t host = (low & 0xF0u) + (off % 16);
+        if (off > 16) host = low + (off - 16);
+        if (host == low || host == 0 || host > 254) {
+            continue;
+        }
+        uint32_t candidate = base | host;
+        char url[96];
+        snprintf(url, sizeof(url), "http://%lu.%lu.%lu.%lu:3000/api/level",
+                 (unsigned long)(candidate >> 24) & 0xFF, (unsigned long)(candidate >> 16) & 0xFF,
+                 (unsigned long)(candidate >> 8) & 0xFF, (unsigned long)candidate & 0xFF);
+        if (backend_answers(url)) {
+            strlcpy(s_server_url, url, sizeof(s_server_url));
+            ESP_LOGI(TAG, "Backend found at %s", url);
+            return true;
+        }
+    }
+    return false;
+}
 
 static void wifi_apply(int index)
 {
@@ -131,6 +183,7 @@ static void wifi_apply(int index)
     strlcpy((char *)config.sta.password, s_networks[index].pass, sizeof(config.sta.password));
     esp_wifi_set_config(WIFI_IF_STA, &config);
     s_net_index = index;
+    use_configured_url();
     ESP_LOGI(TAG, "Connecting to Wi-Fi \"%s\"", s_networks[index].ssid);
 }
 
@@ -163,6 +216,7 @@ static void wifi_event(void *arg, esp_event_base_t base, int32_t id, void *data)
         s_connect_failures = 0;
         ip_event_got_ip_t *event = (ip_event_got_ip_t *)data;
         ESP_LOGI(TAG, "Wi-Fi up, IP " IPSTR, IP2STR(&event->ip_info.ip));
+        s_local_ip = event->ip_info.ip;
         LOCK();
         s_state.wifi_up = true;
         UNLOCK();
@@ -306,7 +360,7 @@ static void net_task(void *arg)
         http_body_t body = {.buf = reply, .len = 0, .cap = sizeof(reply)};
         reply[0] = '\0';
         esp_http_client_config_t config = {
-            .url = s_networks[s_net_index].url,
+            .url = s_server_url,
             .method = HTTP_METHOD_POST,
             .timeout_ms = 1500,
             .event_handler = http_event,
@@ -326,6 +380,13 @@ static void net_task(void *arg)
                 LOCK();
                 s_state.online = false;
                 UNLOCK();
+            }
+            /* After a few misses, look for the backend on our subnet. */
+            if (failures == 3 || failures == 6) {
+                if (discover_backend()) {
+                    failures = 0;
+                    continue;
+                }
             }
             /* Wi-Fi is up but the backend never answers (e.g. guest Wi-Fi blocks
              * device-to-device traffic): try the next network. */
@@ -709,6 +770,12 @@ static void update_ui(void)
 
 void app_main(void)
 {
+    /* First thing: hold the board's power rail. Without this the board can
+     * switch itself off once the POWER button is released. */
+    esp_err_t pret = bsp_power_init();
+    if (pret != ESP_OK) {
+        ESP_LOGE(TAG, "Power init failed: %s", esp_err_to_name(pret));
+    }
     s_lock = xSemaphoreCreateMutex();
 
     bsp_display_config_t display_config = BSP_DISPLAY_DEFAULT_CONFIG();
