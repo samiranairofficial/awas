@@ -215,9 +215,11 @@ export default function LandingPage({
     <DeviceProvider deviceId={deviceId}>
     <div className="relative flex h-dvh min-h-screen flex-col overflow-hidden bg-background text-foreground">
       {/* Live flood/fire status: always visible, before and during the call. */}
-      <KioskPanel compact={showConversation} />
-      {/* Only the first kiosk has a real camera: the Mosaico. */}
-      {deviceId === DEFAULT_DEVICE_ID && <DeviceFeed />}
+      {/* Only the first kiosk has a real camera: the Mosaico. Its picture sits under the level card. */}
+      <KioskPanel
+        compact={showConversation}
+        feed={deviceId === DEFAULT_DEVICE_ID ? <DeviceFeed /> : undefined}
+      />
       {/* Hero shell: either shows the pre-call CTA or swaps in the live conversation experience. */}
       <div
         className={`flex min-h-0 flex-1 flex-col ${

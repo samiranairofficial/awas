@@ -15,6 +15,7 @@ const LIVE_WITHIN_MS = 8000;
 /**
  * Live picture from the Mosaico's camera, refreshed about once a second (the
  * device sends one frame a second). Says so plainly when there is no picture.
+ * Fills the width of whatever holds it: the kiosk panel puts it under the level card.
  */
 export function DeviceFeed() {
   const [meta, setMeta] = useState<FeedMeta | null>(null);
@@ -44,7 +45,7 @@ export function DeviceFeed() {
   return (
     <aside
       aria-label="Device camera"
-      className="fixed bottom-4 left-4 z-30 w-[min(20rem,calc(100vw-2rem))] overflow-hidden rounded-2xl border border-neutral-700 bg-neutral-950 text-white shadow-xl"
+      className="w-full overflow-hidden rounded-2xl border border-neutral-700 bg-neutral-950 text-white"
     >
       <button
         type="button"
@@ -62,7 +63,7 @@ export function DeviceFeed() {
       </button>
 
       {open && (
-        <div className="relative flex aspect-[4/3] items-center justify-center bg-black">
+        <div className="relative flex h-40 items-center justify-center bg-black md:h-48">
           {hasPicture ? (
             // The picture changes every second, so the optimised image component does not fit.
             // eslint-disable-next-line @next/next/no-img-element

@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import type { KioskSnapshot } from '@/lib/flood-state';
 import { FLOOD_STEPS, type Lang, type Level } from '@/lib/flood-data';
@@ -32,7 +32,14 @@ async function send(deviceId: string, body: Record<string, unknown>) {
   return (await res.json()) as KioskSnapshot;
 }
 
-export function KioskPanel({ compact = false }: { compact?: boolean }) {
+export function KioskPanel({
+  compact = false,
+  feed,
+}: {
+  compact?: boolean;
+  /** Shown under the level card, at the same width. */
+  feed?: ReactNode;
+}) {
   const deviceId = useDeviceId();
   const [snap, setSnap] = useState<KioskSnapshot | null>(null);
   const post = useCallback(
@@ -227,6 +234,9 @@ export function KioskPanel({ compact = false }: { compact?: boolean }) {
             </span>
           </div>
         </div>
+
+        {/* Device camera: second row, under the level card. */}
+        {feed && <div className="md:col-start-1">{feed}</div>}
       </div>
     </section>
   );
