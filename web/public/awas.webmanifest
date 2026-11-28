@@ -1,0 +1,14 @@
+{
+  "name": "AWAS",
+  "short_name": "AWAS",
+  "description": "Flood and fire alerts for your taman",
+  "start_url": "/resident",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f1f3f2",
+  "theme_color": "#10292e",
+  "icons": [
+    { "src": "/awas-icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "/awas-icon-180.png", "sizes": "180x180", "type": "image/png" }
+  ]
+}

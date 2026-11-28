@@ -1,0 +1,8 @@
+{
+  "projectId": "yRfAxUzDZ",
+  "projectName": "agora-starter",
+  "region": "global",
+  "template": "nextjs",
+  "scenario": "voice-agent",
+  "envPath": ".env.local"
+}
