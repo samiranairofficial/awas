@@ -40,6 +40,12 @@ The reply tells the device what to show:
 ```
 If there is no reply, the device keeps the last level on screen and sounds the siren at EVACUATE.
 
+## New at 13:30 (device side)
+- **Mosaico camera reads the water level**: the firmware posts a JPEG to `POST /api/frame` every 2.5 s; the backend finds the water line (classic vision, `lib/waterline.ts`) and feeds the same level logic. Calibrate at `/frame` (Set EMPTY / Set FULL).
+- **Mosaico speaks**: every agent reply and every warning is synthesised on the Mac (`say`: Amira BM, Samantha EN, Tingting 中文, Vani தமிழ்) and the device fetches `GET /api/speech` (16 kHz mono PCM) and plays it from its own speaker. The device reply carries `speechSeq`. Set `KIOSK_DEVICE_SPEECH=off` to disable.
+- Screen rotated 90° (`AWAS_SCREEN_ROTATION` in `awas_config.h`).
+- The microphone path into Agora is still the kiosk page on a phone or laptop beside the device (no Agora RTC library for the ESP32-S31 in our firmware yet; Agora's MyBot firmware builds from source and is the next integration step).
+
 ## New since the first handover
 - `/resident`: installable resident phone app (setup, BM/EN, countdown, steps, centre, WhatsApp share, Call 999, emergency bag, I'm safe / I need help, nearby tamans, alert history). `#demo` skips setup.
 - `/sensor`: camera water-level sensor (classic vision) that posts `water_cm` to `/api/level`. Use when there is no ToF module.

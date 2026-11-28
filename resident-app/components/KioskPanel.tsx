@@ -2,12 +2,12 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import type { KioskSnapshot } from '@/lib/flood-state';
-import { FIRE, FLOOD_STEPS, type Lang, type Level } from '@/lib/flood-data';
+import { FIRE, FIRE_HEADLINE, HEADLINE, UI, fireSteps, floodSteps, type Lang, type Level } from '@/lib/flood-data';
 
 const LEVEL_STYLE: Record<Level, { bg: string; label: Record<Lang, string> }> = {
-  SAFE: { bg: '#15803d', label: { ms: 'SELAMAT', en: 'SAFE', zh: '安全', ta: 'பாதுகாப்பு' } },
-  WATCH: { bg: '#d97706', label: { ms: 'WASPADA', en: 'WATCH', zh: '警戒', ta: 'எச்சரிக்கை' } },
-  EVACUATE: { bg: '#dc2626', label: { ms: 'PINDAH SEKARANG', en: 'EVACUATE NOW', zh: '立即撤离', ta: 'உடனே வெளியேறு' } },
+  SAFE: { bg: '#15803d', label: HEADLINE.SAFE },
+  WATCH: { bg: '#d97706', label: HEADLINE.WATCH },
+  EVACUATE: { bg: '#dc2626', label: HEADLINE.EVACUATE },
 };
 
 const LANG_BUTTONS: { lang: Lang; label: string }[] = [
@@ -76,10 +76,9 @@ export function KioskPanel({ compact = false }: { compact?: boolean }) {
   const fire = snap.hazard === 'fire';
   const style = LEVEL_STYLE[snap.level];
   const bg = fire ? '#c2410c' : style.bg;
-  const title = fire
-    ? { ms: 'KEBAKARAN', en: 'FIRE', zh: '火灾', ta: 'தீ' }[snap.lang]
-    : style.label[snap.lang];
-  const steps = fire ? FIRE.steps.slice(0, 3) : FLOOD_STEPS[snap.level].slice(0, 3);
+  const u = UI[snap.lang];
+  const title = fire ? FIRE_HEADLINE[snap.lang] : style.label[snap.lang];
+  const steps = fire ? fireSteps(snap.lang).slice(0, 3) : floodSteps(snap.level, snap.lang).slice(0, 3);
   const night = snap.powerOut;
   const eta = snap.etaMin !== null ? Math.max(1, Math.round(snap.etaMin)) : null;
 
@@ -96,7 +95,7 @@ export function KioskPanel({ compact = false }: { compact?: boolean }) {
         >
           <div className="flex flex-wrap items-baseline justify-between gap-2">
             <span className="text-xs font-semibold uppercase tracking-widest opacity-90">
-              AWAS · {fire ? FIRE.building : 'Taman Seri Aman'}
+              AWAS · {fire ? u.fire : u.flood} · {fire ? FIRE.building : 'Taman Seri Aman'}
             </span>
             <span className="rounded-full bg-black/25 px-2 py-0.5 text-xs">
               {snap.deviceOnline ? 'Sensor online' : 'Sensor offline'}
@@ -108,13 +107,13 @@ export function KioskPanel({ compact = false }: { compact?: boolean }) {
           </div>
           {!fire && (
             <div className="flex flex-wrap gap-x-5 gap-y-1 text-sm tabular-nums">
-              <span>Water: <b>{snap.waterCm ?? '–'} cm</b></span>
+              <span>{u.water}: <b>{snap.waterCm ?? '–'} cm</b></span>
               {snap.risePerMin !== null && snap.risePerMin > 0.3 && (
                 <span>Rising <b>{snap.risePerMin} cm/min</b></span>
               )}
               {eta !== null && snap.level !== 'EVACUATE' && (
                 <span className="rounded bg-black/30 px-2 font-semibold">
-                  Evacuate in ~{eta} min at this rate
+                  {u.evacIn(eta)}
                 </span>
               )}
             </div>
@@ -135,7 +134,7 @@ export function KioskPanel({ compact = false }: { compact?: boolean }) {
           ) : (
             <div>
               <div className="text-xs font-semibold uppercase tracking-widest opacity-70">
-                Nearest safe evacuation centre
+                {u.nearest}
               </div>
               {snap.centre ? (
                 <>
@@ -146,7 +145,7 @@ export function KioskPanel({ compact = false }: { compact?: boolean }) {
                 </>
               ) : (
                 <div className="mt-1 text-lg font-semibold">
-                  All routes cut off. Go to the highest floor and call 999.
+                  {u.allCut}
                 </div>
               )}
             </div>
@@ -154,7 +153,7 @@ export function KioskPanel({ compact = false }: { compact?: boolean }) {
 
           {!fire && (
             <div>
-              <div className="text-xs font-semibold uppercase tracking-widest opacity-70">Nearby areas</div>
+              <div className="text-xs font-semibold uppercase tracking-widest opacity-70">{u.nearby}</div>
               <div className="mt-1 grid grid-cols-2 gap-1.5">
                 {snap.areas.map((a) => (
                   <button

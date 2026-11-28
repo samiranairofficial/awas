@@ -11,7 +11,7 @@
 #define AWAS_POST_PERIOD_MS 2000
 
 /* How often to send a camera frame for water-level reading (ms). */
-#define AWAS_FRAME_PERIOD_MS 2500
+#define AWAS_FRAME_PERIOD_MS 1000
 
 /* Screen rotation: LV_DISPLAY_ROTATION_0, _90, _180 or _270. */
 #define AWAS_SCREEN_ROTATION LV_DISPLAY_ROTATION_90

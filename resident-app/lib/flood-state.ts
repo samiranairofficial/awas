@@ -41,7 +41,10 @@ export interface KioskConfig {
   frameEmptyY: number;
   frameFullY: number;
   frameFullCm: number;
+  /** 0 = automatic (midway between light and dark rows). */
   frameThreshold: number;
+  /** Camera mounting: 0, 90 or 270 degrees. */
+  frameRotate: number;
 }
 
 export interface LastFrame {
@@ -50,6 +53,8 @@ export interface LastFrame {
   height: number;
   lineY: number | null;
   cm: number | null;
+  /** Threshold actually used (auto or manual). */
+  threshold: number;
   t: number;
 }
 
@@ -106,7 +111,8 @@ function fresh(): KioskState {
       frameEmptyY: -1,
       frameFullY: -1,
       frameFullCm: 15,
-      frameThreshold: 70,
+      frameThreshold: 0,
+      frameRotate: 90,
     },
     hazard: 'flood',
     level: 'SAFE',
@@ -137,13 +143,14 @@ export function state(): KioskState {
   if (!g.__kiosk) g.__kiosk = fresh();
   const c = g.__kiosk.config as Partial<KioskConfig>;
   if (c.frameEmptyY === undefined) {
-    Object.assign(g.__kiosk.config, { frameEmptyY: -1, frameFullY: -1, frameFullCm: 15, frameThreshold: 70 });
+    Object.assign(g.__kiosk.config, { frameEmptyY: -1, frameFullY: -1, frameFullCm: 15, frameThreshold: 0 });
   }
+  if (c.frameRotate === undefined) Object.assign(g.__kiosk.config, { frameRotate: 90 });
   return g.__kiosk;
 }
 
-/** Readings must agree this many times in a row before the level changes. */
-const AGREE_COUNT = 3;
+/** Readings must agree this many times in a row before the level changes (KIOSK_AGREE_COUNT). */
+const AGREE_COUNT = Math.max(1, Number(process.env.KIOSK_AGREE_COUNT ?? 2));
 const GREET_EVERY_MS = 60_000;
 const RATE_WINDOW_MS = 30_000;
 /**

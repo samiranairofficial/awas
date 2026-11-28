@@ -68,7 +68,8 @@ Flash floods hit the Klang Valley again and again in 2026: eight vehicles were t
 ## Honest notes
 - **Place names, evacuation centres, roads and contacts are sample data.** In a real deployment, centres would come from JKM's public evacuation centre list and flood-prone roads from the local council.
 - **Demo time is compressed:** pouring a bottle takes seconds, so one real second counts as one flood minute in the countdown (`KIOSK_TIME_SCALE`).
-- **Voice runs on the kiosk screen beside the device,** because there is no Agora library for the ESP32-S31 chip yet.
+- **The Mosaico speaks** every agent reply and warning from its own speaker (audio synthesised by the backend in BM, English, Mandarin and Tamil). **Listening** still goes through the kiosk page's microphone on a phone or laptop beside the device, because our firmware does not yet include an Agora RTC client for the ESP32-S31; merging Agora's MyBot audio stack is the next step.
+- **The Mosaico's camera reads the water level** (`POST /api/frame`, classic vision on the backend). A phone camera page (`/sensor`) is the fallback.
 
 ## Run it
 See each folder's README. Quick start for the prototype:
