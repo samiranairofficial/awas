@@ -203,7 +203,13 @@ export default function ResidentPage() {
   const alarm = useAlarm();
 
   useEffect(() => {
-    setProfile(loadProfile());
+    const p = loadProfile();
+    // "#demo" skips the setup screen with sample details (for screenshots and judging).
+    if (typeof window !== 'undefined' && window.location.hash === '#demo' && !p.done) {
+      setProfile({ ...p, house: 'No. 12, Jalan Aman 3', household: '3 people, mother cannot walk', done: true });
+    } else {
+      setProfile(p);
+    }
     setLoaded(true);
   }, []);
 
@@ -279,8 +285,8 @@ export default function ResidentPage() {
   const needsSetup = editing || !profile.done;
 
   return (
-    <main className={`${body.className} min-h-dvh px-4 pb-10 pt-4`} style={{ background: PAPER, color: INK }}>
-      <div className="mx-auto flex max-w-md flex-col gap-4">
+    <main className={`${body.className} min-h-dvh w-full overflow-x-hidden px-4 pb-10 pt-4`} style={{ background: PAPER, color: INK }}>
+      <div className="mx-auto flex w-full max-w-md min-w-0 flex-col gap-4">
         {/* Header */}
         <header className="flex items-center justify-between">
           <div className="flex items-center gap-2">
@@ -309,7 +315,7 @@ export default function ResidentPage() {
               >
                 {profile.lang === 'ms' ? 'EN' : 'BM'}
               </button>
-              <button type="button" onClick={() => setEditing(true)} className="text-sm underline underline-offset-4" aria-label="Settings">
+              <button type="button" onClick={() => setEditing(true)} className="max-w-[9rem] truncate text-sm underline underline-offset-4" aria-label="Settings">
                 {myArea?.name ?? t.taman}
               </button>
             </div>
@@ -443,7 +449,7 @@ export default function ResidentPage() {
               ) : (
                 <p className={`${display.className} text-2xl font-bold`}>{t.cutOff}</p>
               )}
-              <div className="mt-4 grid grid-cols-2 gap-2">
+              <div className="mt-4 grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-2">
                 <a
                   href={`https://wa.me/?text=${shareText}`}
                   target="_blank"
@@ -484,11 +490,11 @@ export default function ResidentPage() {
             )}
 
             {/* Report */}
-            <section className="grid grid-cols-2 gap-3">
-              <button type="button" onClick={() => report('safe')} className={`${display.className} rounded-2xl bg-white py-4 text-xl font-bold`} style={{ border: `2px solid ${INK}` }}>
+            <section className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-3">
+              <button type="button" onClick={() => report('safe')} className={`${display.className} rounded-2xl bg-white px-2 py-4 text-xl font-bold leading-tight`} style={{ border: `2px solid ${INK}` }}>
                 ✓ {t.safe}
               </button>
-              <button type="button" onClick={() => report('help')} className={`${display.className} rounded-2xl py-4 text-xl font-bold text-white`} style={{ background: '#b3221c' }}>
+              <button type="button" onClick={() => report('help')} className={`${display.className} rounded-2xl px-2 py-4 text-xl font-bold leading-tight text-white`} style={{ background: '#b3221c' }}>
                 ! {t.help}
               </button>
             </section>
@@ -512,9 +518,9 @@ export default function ResidentPage() {
 
             {/* Timeline */}
             <Section title={t.timeline}>
-              {snap?.history.length ? (
+              {snap?.history?.length ? (
                 <ol className="flex flex-col gap-2">
-                  {snap.history.slice(0, 8).map((h: HistoryItem) => (
+                  {(snap.history ?? []).slice(0, 8).map((h: HistoryItem) => (
                     <li key={h.t} className="flex gap-3 text-sm">
                       <span className="w-14 shrink-0 tabular-nums text-neutral-500">
                         {new Date(h.t).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}

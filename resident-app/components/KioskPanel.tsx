@@ -209,7 +209,12 @@ export function KioskPanel({ compact = false }: { compact?: boolean }) {
                 {b.label}
               </button>
             ))}
-            <span className="ml-auto text-[11px] opacity-60">Sample data</span>
+            <span className="ml-auto flex gap-3 text-[11px] opacity-70">
+              <a href="/resident" target="_blank" rel="noopener" className="underline">Resident app</a>
+              <a href="/contact" target="_blank" rel="noopener" className="underline">Contact phone</a>
+              <a href="/sensor" target="_blank" rel="noopener" className="underline">Camera sensor</a>
+              <span>Sample data</span>
+            </span>
           </div>
         </div>
       </div>

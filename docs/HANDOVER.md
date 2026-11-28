@@ -40,6 +40,13 @@ The reply tells the device what to show:
 ```
 If there is no reply, the device keeps the last level on screen and sounds the siren at EVACUATE.
 
+## New since the first handover
+- `/resident`: installable resident phone app (setup, BM/EN, countdown, steps, centre, WhatsApp share, Call 999, emergency bag, I'm safe / I need help, nearby tamans, alert history). `#demo` skips setup.
+- `/sensor`: camera water-level sensor (classic vision) that posts `water_cm` to `/api/level`. Use when there is no ToF module.
+- `GET /api/kiosk` now includes `history` (level, hazard, power, route and help events with timestamps).
+- Device firmware in `device/firmware` (ESP-IDF 6.2, pinned via mosaico-BotStation): sends readings every 2 s, shows the reply, LEDs, offline siren, backend auto-discovery on the subnet.
+- Dev server allows tunnel hosts (`allowedDevOrigins`) so phones can open the pages over a Cloudflare tunnel.
+
 ## Other routes
 | Route | What it does |
 |---|---|

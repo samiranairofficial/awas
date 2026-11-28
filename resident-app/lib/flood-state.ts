@@ -172,7 +172,7 @@ export function etaMinutes(): number | null {
 
 function record(kind: HistoryItem['kind'], text: string) {
   const s = state();
-  s.history = [{ t: Date.now(), kind, text }, ...s.history].slice(0, 40);
+  s.history = [{ t: Date.now(), kind, text }, ...(s.history ?? [])].slice(0, 40);
 }
 
 function touch(events: KioskEvent[]): KioskEvent[] {
@@ -395,7 +395,7 @@ export function snapshot() {
     centre,
     areas: AREAS.map((a) => ({ ...a, level: areaLevel(a.id) })),
     notes: s.notes,
-    history: s.history,
+    history: s.history ?? [],
     callRequestedAt: s.callRequestedAt,
     deviceOnline: Date.now() - s.lastDeviceAt < 10_000,
     channel: s.channel,

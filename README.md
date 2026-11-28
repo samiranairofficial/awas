@@ -22,7 +22,15 @@ Flash floods hit the Klang Valley again and again in 2026: eight vehicles were t
 |---|---|---|
 | [`web/`](web/) | Main backend and kiosk web app | Web team |
 | [`device/`](device/) | ESP-Mosaico firmware: sensors, screen, LEDs, siren | Device team |
-| [`resident-app/`](resident-app/) | Resident and village-contact app on the Agora Next.js quickstart, with the working flood logic and voice agent | Prototype |
+| [`resident-app/`](resident-app/) | Kiosk page, resident phone app, village-contact phone page and camera sensor on the Agora Next.js quickstart, with the flood logic and voice agent | Prototype |
+
+### Pages in `resident-app`
+| Path | Who opens it | What it does |
+|---|---|---|
+| `/` | The kiosk screen | Live level card, countdown, nearest reachable centre, nearby tamans, language buttons, QR code to the resident app, and the Agora voice conversation. Hidden keys `1 2 3` force SAFE/WATCH/EVACUATE, `4` fire, `5` flood, `↑ ↓` water ±1 cm, `p` power cut, `g` greet, `r` reset |
+| `/resident` | Residents, on their phone (scan the kiosk QR) | Installable app: setup once (taman, house, household, BM/EN), then live status with countdown, what to do, where to go, WhatsApp share, Call 999, emergency-bag checklist, "I'm safe" / "I need help" (help rings the contact), nearby tamans, alert history. Add `#demo` to skip setup |
+| `/contact` | The village contact / JKKK chairman | Rings at EVACUATE, fire or a help request; shows the rescue list (urgent cases first) and joins the kiosk's Agora call |
+| `/sensor` | A phone or laptop pointed at the bottle | Camera water-level sensor using classic vision (no AI model). Two-tap calibration, then it feeds `POST /api/level` like the Mosaico's ToF module |
 
 ## How it uses Agora
 - **Agora Conversational AI Engine:** the voice agent (speech recognition → LLM → speech).
