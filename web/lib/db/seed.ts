@@ -1,6 +1,7 @@
-// Fills an empty database with the Klang Valley sample data.
+// Fills the database with the Klang Valley sample data, and tops up a database
+// that was filled by an older version of the sample data.
 
-import { count } from 'drizzle-orm';
+import { eq } from 'drizzle-orm';
 import {
   SAMPLE_AREAS,
   SAMPLE_CENTRES,
@@ -22,26 +23,52 @@ export function defaultConfig(): KioskConfig {
   };
 }
 
-export async function seedIfEmpty(): Promise<boolean> {
-  const [{ n }] = await db().select({ n: count() }).from(districts);
-  if (n > 0) return false;
+/**
+ * Adds every sample district the database does not have yet, with its areas,
+ * centres, sites and devices. An empty database gets all of them. Rows that
+ * are already there are left as they are, so stored readings, levels and any
+ * later edits are kept.
+ *
+ * One thing does move: a device that already exists and whose sample site is
+ * in a newly added district is pointed at that site. That is how `kiosk-1`,
+ * the real Mosaico, reaches Hulu Langat on a database made before that
+ * district existed. It happens once, when the district is added.
+ *
+ * Returns true when anything was added.
+ */
+export async function seedSample(): Promise<boolean> {
+  const have = new Set((await db().select({ id: districts.id }).from(districts)).map((r) => r.id));
+  const fresh = new Set(SAMPLE_DISTRICTS.filter((d) => !have.has(d.id)).map((d) => d.id));
+  if (fresh.size === 0) return false;
+
+  const freshAreas = new Set(SAMPLE_AREAS.filter((a) => fresh.has(a.districtId)).map((a) => a.id));
+  const freshSites = new Set(SAMPLE_SITES.filter((s) => freshAreas.has(s.areaId)).map((s) => s.id));
+  const haveSites = new Set((await db().select({ id: sites.id }).from(sites)).map((r) => r.id));
+  const newSites = SAMPLE_SITES.filter((s) => !haveSites.has(s.id));
 
   const now = Date.now();
   await db().transaction(async (tx) => {
-    await tx.insert(districts).values(SAMPLE_DISTRICTS);
-    await tx.insert(areas).values(SAMPLE_AREAS);
-    await tx.insert(centres).values(SAMPLE_CENTRES);
-    await tx.insert(sites).values(
-      SAMPLE_SITES.map(({ centres: _centres, ...site }) => site),
-    );
-    await tx.insert(siteCentres).values(
-      SAMPLE_SITES.flatMap((site) =>
-        site.centres.map((c, rank) => ({ siteId: site.id, rank, ...c })),
-      ),
-    );
-    await tx.insert(devices).values(
-      SAMPLE_DEVICES.map((d) => ({ ...d, config: defaultConfig(), updatedAt: now })),
-    );
+    await tx.insert(districts).values(SAMPLE_DISTRICTS).onConflictDoNothing();
+    await tx.insert(areas).values(SAMPLE_AREAS).onConflictDoNothing();
+    await tx.insert(centres).values(SAMPLE_CENTRES).onConflictDoNothing();
+    if (newSites.length > 0) {
+      await tx.insert(sites).values(newSites.map(({ centres: _centres, ...site }) => site));
+      await tx.insert(siteCentres).values(
+        newSites.flatMap((site) => site.centres.map((c, rank) => ({ siteId: site.id, rank, ...c }))),
+      );
+    }
+    for (const d of SAMPLE_DEVICES) {
+      if (have.size > 0 && freshSites.has(d.siteId)) {
+        await tx
+          .update(devices)
+          .set({ siteId: d.siteId, name: d.name, updatedAt: now })
+          .where(eq(devices.id, d.id));
+      }
+    }
+    await tx
+      .insert(devices)
+      .values(SAMPLE_DEVICES.map((d) => ({ ...d, config: defaultConfig(), updatedAt: now })))
+      .onConflictDoNothing();
   });
   return true;
 }

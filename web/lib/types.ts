@@ -102,4 +102,16 @@ export interface Flag {
   level: Level;
   openedAt: number;
   updatedAt: number;
+  /** When an operator verified it and the area was warned. */
+  verifiedAt: number | null;
+  /** When the operator passed it to emergency dispatch. The warning stays live after this. */
+  dispatchedAt: number | null;
+  /** What the operator told dispatch: people at risk, what was said. */
+  dispatchNote: string | null;
+  /** What dispatch needs to know about the place, from the site's own record. */
+  handover: {
+    assembly: string;
+    centre: { name: string; distanceKm: number; route: string } | null;
+    contact: { name: string; phone: string };
+  };
 }

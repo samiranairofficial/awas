@@ -19,7 +19,7 @@ import {
   type KioskEvent,
 } from './flood-state';
 import { announce } from './kiosk-agent';
-import { siteAreaId, siteInfo } from './sites';
+import { siteAreaId, siteContact, siteInfo, sitePlan } from './sites';
 import type { Flag, FlagReason, FlagState } from './types';
 
 interface FlagRow {
@@ -32,6 +32,9 @@ interface FlagRow {
   state: FlagState;
   openedAt: number;
   updatedAt: number;
+  verifiedAt: number | null;
+  dispatchedAt: number | null;
+  dispatchNote: string | null;
 }
 
 const OPEN: FlagState[] = ['CAUTION', 'UNVERIFIED', 'WARNING'];
@@ -84,7 +87,15 @@ function save(flag: FlagRow, isNew: boolean) {
       ? db().insert(flagsTable).values(row)
       : db()
           .update(flagsTable)
-          .set({ state: row.state, hazard: row.hazard, reason: row.reason, updatedAt: row.updatedAt })
+          .set({
+            state: row.state,
+            hazard: row.hazard,
+            reason: row.reason,
+            updatedAt: row.updatedAt,
+            verifiedAt: row.verifiedAt,
+            dispatchedAt: row.dispatchedAt,
+            dispatchNote: row.dispatchNote,
+          })
           .where(eq(flagsTable.id, row.id)),
   );
 }
@@ -116,6 +127,9 @@ function raise(deviceId: string, to: 'CAUTION' | 'UNVERIFIED', hazard: Hazard, r
       state: to,
       openedAt: now,
       updatedAt: now,
+      verifiedAt: null,
+      dispatchedAt: null,
+      dispatchNote: null,
     };
     store().open.set(flag.id, flag);
     recordEvent(
@@ -163,17 +177,23 @@ export function flagEvents(events: KioskEvent[]) {
   }
 }
 
-export type FlagAction = 'verify' | 'dismiss' | 'clear';
+export type FlagAction = 'verify' | 'dismiss' | 'dispatch' | 'clear';
+
+/** The longest note an operator can leave for dispatch. */
+export const DISPATCH_NOTE_MAX = 1000;
 
 /**
  * An operator's decision on a flag.
  * verify: the danger is real. The area is warned and its kiosks speak.
  * dismiss: a false alarm, or a caution that needs no more watching.
- * clear: a verified warning is over.
+ * dispatch: the operator has passed it to emergency dispatch. Nothing is dialled
+ *   here: this records the handover and the note. The warning stays live.
+ * clear: a verified warning is over (cancelled before dispatch, resolved after).
  */
 export async function actOnFlag(
   id: string,
   action: FlagAction,
+  note = '',
 ): Promise<{ flag: Flag } | { error: string; status: number }> {
   const flag = store().open.get(id);
   if (!flag) return { error: 'This flag is closed or does not exist', status: 404 };
@@ -181,6 +201,7 @@ export async function actOnFlag(
 
   if (action === 'verify') {
     if (flag.state === 'WARNING') return { error: 'This flag is already a warning', status: 409 };
+    flag.verifiedAt = Date.now();
     setState(flag, 'WARNING', `Verified by operator: warning for ${site.areaName}`);
     await warnArea(flag);
   } else if (action === 'dismiss') {
@@ -188,9 +209,23 @@ export async function actOnFlag(
       return { error: 'A warning is cleared, not dismissed', status: 409 };
     }
     setState(flag, 'DISMISSED', `Dismissed by operator at ${site.name}`);
+  } else if (action === 'dispatch') {
+    if (flag.state !== 'WARNING') {
+      return { error: 'Verify the alert before handing it to dispatch', status: 409 };
+    }
+    if (flag.dispatchedAt) return { error: 'This was already handed to dispatch', status: 409 };
+    flag.dispatchedAt = Date.now();
+    flag.dispatchNote = note.trim() || null;
+    setState(flag, 'WARNING', `Handed to dispatch by operator: ${flag.hazard} at ${site.name}`);
   } else {
     if (flag.state !== 'WARNING') return { error: 'Only a warning can be cleared', status: 409 };
-    setState(flag, 'CLEARED', `Warning cleared by operator for ${site.areaName}`);
+    setState(
+      flag,
+      'CLEARED',
+      flag.dispatchedAt
+        ? `Resolved by operator: warning ended for ${site.areaName}`
+        : `Warning cleared by operator for ${site.areaName}`,
+    );
   }
   return { flag: view(flag) };
 }
@@ -221,6 +256,16 @@ function siteLevel(siteId: string): Level {
   return worst;
 }
 
+/** The place details dispatch needs, all from the site's own record. */
+function handoverFor(flag: FlagRow): Flag['handover'] {
+  const centre = snapshot(flag.deviceId).centre;
+  return {
+    assembly: sitePlan(flag.siteId).fire.assembly,
+    centre: centre ? { name: centre.name, distanceKm: centre.distanceKm, route: centre.route } : null,
+    contact: siteContact(flag.siteId),
+  };
+}
+
 function view(flag: FlagRow): Flag {
   const site = siteInfo(flag.siteId);
   return {
@@ -229,6 +274,7 @@ function view(flag: FlagRow): Flag {
     areaName: site.areaName,
     districtName: site.districtName,
     level: siteLevel(flag.siteId),
+    handover: handoverFor(flag),
   };
 }
 

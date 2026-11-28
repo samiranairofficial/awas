@@ -5,7 +5,7 @@ Last updated: 2026-11-28. The plan is in [../SPEC.md](../SPEC.md). What the citi
 **Only the web and backend side edits this sheet.** The citizen app side reads it.
 
 **Now:** phase 1 is on `main` (pull request 2). The map and warning slice of phases 2 and 3 is built and checked on branch `feat/web-dashboard`, committed on Ashvinitha's laptop, not yet published.
-**Next:** publish `feat/web-dashboard` and open its pull request. Then the rest of phases 2 and 3: citizen reports, dispatch handover, district views, the BM switch and live push.
+**Next:** publish `feat/web-dashboard` and open its pull request. Then the rest of phases 2 and 3: citizen reports, widening a warning, district views, the BM switch and live push.
 
 ## Phases
 
@@ -14,7 +14,7 @@ Last updated: 2026-11-28. The plan is in [../SPEC.md](../SPEC.md). What the citi
 | 0 | Spec and progress sheets | Done |
 | 1 | Foundation | Done, on `main` |
 | 2 | Operator dashboard | Map, kiosk list and record built on `feat/web-dashboard`. Rest not started |
-| 3 | Incidents | Flags, verify and area warning built on `feat/web-dashboard`. Rest not started |
+| 3 | Incidents | Flags, verify and area warning built on `feat/web-dashboard`. Hand to dispatch and resolve built on `feat/web-dispatch`. Rest not started |
 | 4 | Live feed and operator call | Not started |
 | 5 | Talking device | Not started |
 | 6 | Accounts and site management | Not started |
@@ -26,6 +26,7 @@ Last updated: 2026-11-28. The plan is in [../SPEC.md](../SPEC.md). What the citi
 
 Newest first. Write here anything the citizen app side needs to know or do: a route that went live, a field that changed, a contract change, a change to the look or to the sample data.
 
+- 2026-11-28 14:45: **The real Mosaico is now the Hulu Langat kiosk** (on branch `feat/web-dispatch`). It is the working prototype; every other kiosk is driven from the simulator. What changed in the sample data: a third district `hulu-langat` with four areas (`seroja-hulu`, `seroja-pekan`, `seroja-tebing`, `seroja-bukit`), three centres and one site, `dewan-seroja-hulu` (Dewan Orang Ramai Kampung Seroja Hulu). `kiosk-1` moved to that site, so a reading sent with no device id now shows in Hulu Langat. Dewan Seri Aman is still there and its kiosk is now `kiosk-5`. **No firmware change is needed** and the device contract is the same. Nothing was renamed or removed: the Petaling and Klang ids are as before, and `GET /api/areas` now lists twelve areas and `GET /api/sites` five sites. **For you:** the citizen app's own sample data still has Taman Seri Aman as the home area, so it will not match what the live device shows until it reads areas from the backend or adds the Hulu Langat areas. If you run `web/` with an older database, it adds the new district by itself at the next start. All of it is still made-up sample data.
 - 2026-11-28: **Area warnings are built** on branch `feat/web-dashboard`. `GET /api/areas` now has `warning` on every area: `null`, or `{ "hazard": "flood" | "fire" }` while an operator-verified warning covers it. Show it as the warning for people who follow that area. Ask again every few seconds for now; live push comes later. It is "Draft" in the contract (piece 5) until the branch is on `main`.
 - 2026-11-28: **Pieces 1 and 3 are Live.** Phase 1 is on `main`, so `GET /api/areas`, `GET /api/sites` and `GET /api/sites/[id]` can be used for real.
 - 2026-11-28: **A question for you:** `resident-app` gained `POST /api/frame` for the device camera. Will the device send frames to the main backend? If so, tell me the request and reply and I will add the route in `web/`.
@@ -86,9 +87,10 @@ Newest first. Write here anything the citizen app side needs to know or do: a ro
 - [ ] Fire reports from the kiosk button, from voice, and from `POST /api/alarm`
 - [ ] `POST /api/reports`, with and without an account, marked by trust
 - [ ] Repeat reports for one place join the same incident
-- [ ] Incident panel with the actions verify, dismiss, widen or cancel warning, hand to dispatch, resolve
+- [x] Hand to dispatch and resolve on a live warning, each written to the record (on `feat/web-dispatch`)
+- [ ] Incident panel with the remaining actions: widen the warning
 - [x] Verifying warns every kiosk in the area, and the area carries `warning` for the citizen app
-- [ ] Handover sheet for dispatch
+- [x] Handover sheet for dispatch: place, hazard, level, times, assembly point, centre, site contact and the operator's note. The conversation summary joins it in phase 5
 - [ ] Rescue list of urgent cases
 - [ ] Timeline, sound alert, site contact informed
 - [ ] Checks pass and the whole flow tried in the browser
@@ -168,6 +170,8 @@ The backend pieces the citizen app needs. Each is ticked when it is marked "Live
 
 ## Log
 
+- 2026-11-28 14:45: Hulu Langat added as the third sample district, with the real Mosaico (`kiosk-1`) moved to its one site as the working prototype, and Dewan Seri Aman moved to a new simulated `kiosk-5`. Twelve areas, five sites, five kiosks. Seeding now tops up a database made by an older version of the sample data (new district, areas, centres, site and kiosk added, `kiosk-1` pointed at its new site, stored readings and flags kept), tried on a copy of the laptop's database. Contract checks updated and passing. On branch `feat/web-dispatch`.
+- 2026-11-28 14:30: Hand to dispatch and resolve, on branch `feat/web-dispatch` (branched from `feat/web-header-nav`). A live warning now has a "Hand to dispatch" button that opens a handover sheet filled in from the flag and the site's record, with a note box. Confirming records the time and the note and writes to the record; nothing is dialled. The warning stays live, so `warning` on `GET /api/areas` is unchanged and the citizen app is not affected. After the handover the button to end the warning reads "Resolve"; before it, "Cancel warning". New migration `0002` adds three columns to `flags`, so a running dev server needs a restart. Contract checks, lint and type check pass. Tried in the browser with a simulated flood at the sample station: verify, hand over with a note, view the sheet again, resolve. Not run: the production build.
 - 2026-11-28: The header is now on every page, including the resident, contact and sensor pages, and the "Kiosk screen" link is gone from it: a kiosk's screen is reached from the list of kiosks, and that link is the one marked while you are on a kiosk. Checked in the browser.
 - 2026-11-28: The header now has a link to every screen (kiosks, dashboard, kiosk screen, resident app, contact phone, camera sensor, simulator) with the current one marked, and the kiosk page has the header too. Checked in the browser at desktop and phone width.
 - 2026-11-28: Moved the device camera on `/kiosk/kiosk-1` from the bottom left corner to directly under the level card, at the same width. Checked in the browser with no picture coming in; not tried with the real Mosaico.

@@ -12,7 +12,7 @@ import {
   notes as notesTable,
   readings as readingsTable,
 } from './db/schema';
-import { seedIfEmpty } from './db/seed';
+import { seedSample } from './db/seed';
 import { DEFAULT_DEVICE_ID } from './sample-data';
 import {
   allAreas,
@@ -140,7 +140,7 @@ export function ready(): Promise<void> {
   if (!st.ready) {
     st.ready = (async () => {
       await ensureMigrated();
-      await seedIfEmpty();
+      await seedSample();
       await loadReference();
       await hydrate();
     })();

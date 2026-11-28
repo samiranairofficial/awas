@@ -20,6 +20,7 @@ export { DEFAULT_DEVICE_ID };
 export const SAMPLE_DISTRICTS = [
   { id: 'petaling', name: 'Petaling' },
   { id: 'klang', name: 'Klang' },
+  { id: 'hulu-langat', name: 'Hulu Langat' },
 ];
 
 export const SAMPLE_AREAS = [
@@ -33,6 +34,11 @@ export const SAMPLE_AREAS = [
   { id: 'kenanga-stesen', districtId: 'klang', name: 'Kawasan Stesen Kenanga', lat: 3.0432, lng: 101.4498, sort: 1 },
   { id: 'kenanga-hilir', districtId: 'klang', name: 'Kampung Kenanga Hilir', lat: 3.036, lng: 101.44, sort: 2 },
   { id: 'kenanga-bukit', districtId: 'klang', name: 'Taman Bukit Kenanga', lat: 3.061, lng: 101.448, sort: 3 },
+  // Hulu Langat. The real Mosaico stands here; every other kiosk is simulated.
+  { id: 'seroja-hulu', districtId: 'hulu-langat', name: 'Kampung Seroja Hulu', lat: 3.113, lng: 101.816, sort: 0 },
+  { id: 'seroja-pekan', districtId: 'hulu-langat', name: 'Pekan Seroja', lat: 3.1065, lng: 101.8105, sort: 1 },
+  { id: 'seroja-tebing', districtId: 'hulu-langat', name: 'Kampung Tebing Seroja', lat: 3.1195, lng: 101.8225, sort: 2 },
+  { id: 'seroja-bukit', districtId: 'hulu-langat', name: 'Taman Bukit Seroja', lat: 3.101, lng: 101.825, sort: 3 },
 ];
 
 export const SAMPLE_CENTRES = [
@@ -58,6 +64,30 @@ export const SAMPLE_CENTRES = [
     lng: 101.4491,
     name: 'SMK Bukit Kenanga (hall, on high ground)',
     note: 'Highest ground in the district. Use when the town centre is cut off.',
+  },
+  {
+    id: 'sk-seroja-hulu',
+    areaId: 'seroja-hulu',
+    lat: 3.1142,
+    lng: 101.8171,
+    name: 'Dewan SK Seroja Hulu',
+    note: 'Low ground beside the river. Only usable while Kampung Seroja Hulu is not at EVACUATE.',
+  },
+  {
+    id: 'dewan-pekan-seroja',
+    areaId: 'seroja-pekan',
+    lat: 3.1058,
+    lng: 101.8098,
+    name: 'Dewan Orang Ramai Pekan Seroja',
+    note: 'Route crosses the river bridge into Pekan Seroja.',
+  },
+  {
+    id: 'smk-bukit-seroja',
+    areaId: 'seroja-bukit',
+    lat: 3.1004,
+    lng: 101.8259,
+    name: 'SMK Bukit Seroja (hall, on high ground)',
+    note: 'Highest ground in the district. Use when the nearer centres are cut off.',
   },
 ]);
 
@@ -98,7 +128,7 @@ interface SampleSite {
 
 export const SAMPLE_SITES: SampleSite[] = [
   {
-    // The prototype's kiosk. Its plan is taken from flood-data.ts unchanged.
+    // The first prototype's site. Its plan is taken from flood-data.ts unchanged.
     id: 'dewan-seri-aman',
     areaId: 'seri-aman',
     name: KIOSK_LOCATION,
@@ -240,11 +270,59 @@ export const SAMPLE_SITES: SampleSite[] = [
       },
     ],
   },
+  {
+    // Where the real Mosaico stands. The working prototype for the whole system.
+    id: 'dewan-seroja-hulu',
+    areaId: 'seroja-hulu',
+    name: 'Dewan Orang Ramai Kampung Seroja Hulu',
+    type: 'taman',
+    access: 'public',
+    lat: 3.113,
+    lng: 101.816,
+    contactName: 'Encik Zainal (village head, sample)',
+    contactPhone: '012-000 0004 (sample)',
+    plan: {
+      fire: {
+        building: 'Dewan Orang Ramai Kampung Seroja Hulu (2 floors)',
+        exits: 'Staircase A is beside the main door. Staircase B is at the back, next to the kitchen.',
+        assembly: 'The football field beside the hall',
+        warden: 'Encik Hafiz (fire warden, sample)',
+        steps: GENERIC_FIRE_STEPS,
+        stepsMs: FIRE_STEPS_MS,
+      },
+      avoidRoads: [
+        'Low river bridge on Jalan Seroja 2 (floods first)',
+        'Riverside road through Kampung Tebing Seroja',
+      ],
+    },
+    centres: [
+      {
+        centreId: 'sk-seroja-hulu',
+        distanceKm: 0.5,
+        route: 'Jalan Seroja 1 towards the river, the school gate is on the right',
+        via: ['seroja-hulu'],
+      },
+      {
+        centreId: 'dewan-pekan-seroja',
+        distanceKm: 1.6,
+        route: 'Jalan Seroja 1 south, cross the main bridge into Pekan Seroja, hall is beside the market',
+        via: ['seroja-pekan'],
+      },
+      {
+        centreId: 'smk-bukit-seroja',
+        distanceKm: 2.8,
+        route: 'Jalan Seroja 3 east, uphill on Jalan Bukit Seroja. Avoid the low bridge on Jalan Seroja 2',
+        via: ['seroja-bukit'],
+      },
+    ],
+  },
 ];
 
 export const SAMPLE_DEVICES = [
-  { id: DEFAULT_DEVICE_ID, siteId: 'dewan-seri-aman', name: 'Dewan Seri Aman kiosk' },
+  // The real Mosaico posts without a device id, so it is always this one.
+  { id: DEFAULT_DEVICE_ID, siteId: 'dewan-seroja-hulu', name: 'Hulu Langat kiosk (live device)' },
   { id: 'kiosk-2', siteId: 'pangsapuri-mutiara', name: 'Pangsapuri Mutiara lobby kiosk' },
   { id: 'kiosk-3', siteId: 'menara-kenanga', name: 'Menara Kenanga lobby kiosk' },
   { id: 'kiosk-4', siteId: 'stesen-kenanga', name: 'Stesen Kenanga concourse kiosk' },
+  { id: 'kiosk-5', siteId: 'dewan-seri-aman', name: 'Dewan Seri Aman kiosk' },
 ];

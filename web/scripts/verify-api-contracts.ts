@@ -554,7 +554,7 @@ async function verifyDevicesAreSeparate() {
 
   const { GET } = await import('../app/api/devices/route');
   const list = (await (await GET()).json()) as { devices: Json[]; areas: Json[] };
-  assert(list.devices.length === 4, 'GET /api/devices should list the four sample devices');
+  assert(list.devices.length === 5, 'GET /api/devices should list the five sample devices');
   const levels = Object.fromEntries(list.devices.map((d) => [d.id, d.level]));
   assert(
     levels['kiosk-1'] === 'WATCH' && levels['kiosk-3'] === 'EVACUATE' && levels['kiosk-2'] === 'SAFE',
@@ -609,34 +609,47 @@ async function verifyKioskControlsAndFire() {
 
 /** A flood at one kiosk cuts the route another kiosk was sending people along. */
 async function verifyReroutingAcrossDevices() {
-  const evac = await postKiosk('kiosk-1', { action: 'level', level: 'EVACUATE' });
+  // kiosk-1 is the real Mosaico, in Hulu Langat, the only kiosk in its district.
+  const live = await postKiosk('kiosk-1', { action: 'level', level: 'EVACUATE' });
+  assert(
+    (live.body.site as Json).id === 'dewan-seroja-hulu' &&
+      (live.body.centre as Json).id === 'dewan-pekan-seroja',
+    "at EVACUATE the centre in the live kiosk's own area is cut off, so the next one is used",
+  );
+
+  const evac = await postKiosk('kiosk-5', { action: 'level', level: 'EVACUATE' });
   assert(
     (evac.body.centre as Json).id === 'dewan-mutiara',
     "at EVACUATE the centre in the kiosk's own area is cut off, so the next one is used",
   );
 
   await postKiosk('kiosk-2', { action: 'level', level: 'EVACUATE' });
-  const rerouted = await getKiosk('kiosk-1');
+  const rerouted = await getKiosk('kiosk-5');
   assert(
     (rerouted.body.centre as Json).id === 'smk-bukit-permai',
     'a flood at the Taman Mutiara kiosk should reroute the Seri Aman kiosk',
   );
+  assert(
+    ((await getKiosk('kiosk-1')).body.centre as Json).id === 'dewan-pekan-seroja',
+    'a flood in another district should not change the live kiosk\'s route',
+  );
 
   await postKiosk('kiosk-2', { action: 'level', level: 'SAFE' });
-  await postKiosk('kiosk-1', { action: 'area', area: 'mutiara', level: 'EVACUATE' });
-  const byHand = await getKiosk('kiosk-1');
+  await postKiosk('kiosk-5', { action: 'area', area: 'mutiara', level: 'EVACUATE' });
+  const byHand = await getKiosk('kiosk-5');
   assert(
     (byHand.body.centre as Json).id === 'smk-bukit-permai',
     'an area level set by hand should cut routes the same way',
   );
-  await postKiosk('kiosk-1', { action: 'area', area: 'mutiara', level: 'SAFE' });
+  await postKiosk('kiosk-5', { action: 'area', area: 'mutiara', level: 'SAFE' });
+  await postKiosk('kiosk-5', { action: 'level', level: 'SAFE' });
 }
 
 /** Areas and sites, as the citizen app reads them. */
 async function verifyAreasAndSites() {
   const { GET: getAreas } = await import('../app/api/areas/route');
   const areas = ((await (await getAreas()).json()) as { areas: Json[] }).areas;
-  assert(areas.length === 8, 'GET /api/areas should list the eight sample areas');
+  assert(areas.length === 12, 'GET /api/areas should list the twelve sample areas');
   const bandar = areas.find((a) => a.id === 'kenanga-bandar');
   assert(bandar?.level === 'EVACUATE', 'GET /api/areas should give each area its current level');
   assert(
@@ -646,7 +659,7 @@ async function verifyAreasAndSites() {
 
   const { GET: getSites } = await import('../app/api/sites/route');
   const sites = ((await (await getSites()).json()) as { sites: Json[] }).sites;
-  assert(sites.length === 4, 'GET /api/sites should list the four sample sites');
+  assert(sites.length === 5, 'GET /api/sites should list the five sample sites');
   const tower = sites.find((s) => s.id === 'menara-kenanga');
   assert(
     tower?.level === 'EVACUATE' && tower?.type === 'office' && tower?.access === 'private',
@@ -695,10 +708,10 @@ async function verifyFlags() {
 
   const open = async () => ((await (await getFlags()).json()) as { flags: Json[] }).flags;
   const forStation = async () => (await open()).filter((f) => f.siteId === 'stesen-kenanga');
-  const act = async (id: string, action: unknown) => {
+  const act = async (id: string, action: unknown, note?: unknown) => {
     const response = await actOn(
       new NextRequest(`http://localhost:3000/api/flags/${id}`, {
-        body: JSON.stringify({ action }),
+        body: JSON.stringify(note === undefined ? { action } : { action, note }),
         method: 'POST',
       }),
       { params: Promise.resolve({ id }) },
@@ -738,6 +751,7 @@ async function verifyFlags() {
     'a caution that gets worse should become the alert, with one flag per site',
   );
   assert((await open())[0].state === 'UNVERIFIED', 'alerts waiting for an operator should come first');
+  assert((await act(second, 'dispatch')).response.status === 409, 'an alert must be verified before dispatch');
 
   const areasBefore = ((await (await getAreas()).json()) as { areas: Json[] }).areas;
   assert(
@@ -768,6 +782,30 @@ async function verifyFlags() {
   assert((await act(second, 'dismiss')).response.status === 409, 'a warning cannot be dismissed');
   assert((await act(second, 'dance')).response.status === 400, 'an unknown action should be rejected');
   assert((await act('f_nope', 'verify')).response.status === 404, 'an unknown flag should return 404');
+
+  // Hand to dispatch: recorded once, with the note, and the warning stays live.
+  const sheet = (await forStation())[0];
+  const handover = sheet.handover as Json;
+  assert(typeof sheet.verifiedAt === 'number' && sheet.dispatchedAt === null, 'a verified flag should carry when it was verified');
+  assert(
+    typeof handover.assembly === 'string' && handover.assembly !== '' && typeof (handover.contact as Json).phone === 'string',
+    'a flag should carry the handover details from the site record',
+  );
+  assert((await act(second, 'dispatch', 'x'.repeat(1001))).response.status === 400, 'a note that is too long should be rejected');
+  const dispatched = await act(second, 'dispatch', '  Two people on the platform.  ');
+  const passed = dispatched.body.flag as Json;
+  assert(
+    dispatched.response.status === 200 && passed.state === 'WARNING' && typeof passed.dispatchedAt === 'number',
+    'dispatch should record the handover and keep the warning live',
+  );
+  assert(passed.dispatchNote === 'Two people on the platform.', 'dispatch should keep the trimmed note');
+  assert((await act(second, 'dispatch')).response.status === 409, 'a flag can be handed to dispatch only once');
+  const areasDispatched = ((await (await getAreas()).json()) as { areas: Json[] }).areas;
+  assert(
+    areasDispatched.find((a) => a.id === 'kenanga-stesen')?.warning !== null,
+    'the area should stay under warning after the handover',
+  );
+
   const cleared = await act(second, 'clear');
   assert((cleared.body.flag as Json).state === 'CLEARED', 'clear should end a warning');
   assert((await forStation()).length === 0, 'a cleared warning should leave the open list');
@@ -785,6 +823,11 @@ async function verifyFlags() {
   assert(
     events.some((e) => e.kind === 'flag' && String(e.text).startsWith('Verified by operator')),
     'every operator decision should be in the record',
+  );
+  assert(
+    events.some((e) => e.kind === 'flag' && String(e.text).startsWith('Handed to dispatch by operator')) &&
+      events.some((e) => e.kind === 'flag' && String(e.text).startsWith('Resolved by operator')),
+    'the handover and the resolve should be in the record',
   );
 }
 

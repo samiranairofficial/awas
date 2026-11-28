@@ -15,6 +15,13 @@
       "when": 1795844740249,
       "tag": "0001_slimy_banshee",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1795847260122,
+      "tag": "0002_nosy_quasimodo",
+      "breakpoints": true
     }
   ]
 }

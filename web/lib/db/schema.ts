@@ -157,6 +157,11 @@ export const flags = sqliteTable(
     state: text('state').$type<FlagState>().notNull(),
     openedAt: integer('opened_at').notNull(),
     updatedAt: integer('updated_at').notNull(),
+    /** When an operator verified it and the area was warned. */
+    verifiedAt: integer('verified_at'),
+    /** When the operator passed it to emergency dispatch, with what they told dispatch. */
+    dispatchedAt: integer('dispatched_at'),
+    dispatchNote: text('dispatch_note'),
   },
   (t) => [index('flags_state').on(t.state)],
 );

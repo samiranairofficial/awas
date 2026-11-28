@@ -101,7 +101,7 @@ No parameters. `type` is `taman`, `apartment`, `office` or `station`. `access` i
       "lng": 101.5365,
       "hazard": "flood",
       "level": "WATCH",
-      "devices": ["kiosk-1"]
+      "devices": ["kiosk-5"]
     }
   ],
   "sampleData": true
