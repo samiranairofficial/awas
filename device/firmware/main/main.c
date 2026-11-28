@@ -35,6 +35,7 @@
 #include "mosaico_module_mgr.h"
 #include "mosaico_module_tof.h"
 #include "nvs_flash.h"
+#include "bsp/button.h"
 
 static const char *TAG = "awas";
 
@@ -51,6 +52,8 @@ typedef struct {
     /* One-shot events for the next POST */
     bool ev_motion;
     bool ev_help;
+    bool ev_talk;  /* push-to-talk requested */
+    bool listening;
     int ev_touch; /* -1 none, 0..3 language */
     /* Backend reply (written by network task) */
     bool online;
@@ -810,9 +813,76 @@ static void siren_task(void *arg)
     }
 }
 
+/* ------------------------------------------------------------------ push-to-talk task */
+/* Records 5 s from the on-board mic and sends it to the backend, which
+ * transcribes it, asks the agent, and sends the spoken answer back. */
+
+#define TALK_RATE 16000
+#define TALK_SECONDS 5
+
+static void listen_task(void *arg)
+{
+    esp_codec_dev_handle_t mic = bsp_audio_codec_microphone_init();
+    if (!mic) {
+        ESP_LOGW(TAG, "Microphone unavailable, push-to-talk disabled");
+        vTaskDelete(NULL);
+        return;
+    }
+    esp_codec_dev_sample_info_t info = {.sample_rate = TALK_RATE, .bits_per_sample = 16, .channel = 1};
+    if (esp_codec_dev_open(mic, &info) != ESP_CODEC_DEV_OK) {
+        ESP_LOGW(TAG, "Microphone open failed, push-to-talk disabled");
+        vTaskDelete(NULL);
+        return;
+    }
+    esp_codec_dev_set_in_gain(mic, 30.0f);
+    const size_t bytes = TALK_RATE * TALK_SECONDS * sizeof(int16_t);
+    uint8_t *buf = heap_caps_malloc(bytes, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
+    if (!buf) buf = malloc(bytes);
+    if (!buf) {
+        ESP_LOGW(TAG, "No memory for push-to-talk buffer");
+        vTaskDelete(NULL);
+        return;
+    }
+    while (true) {
+        vTaskDelay(pdMS_TO_TICKS(100));
+        LOCK();
+        bool go = s_state.ev_talk && s_state.wifi_up;
+        s_state.ev_talk = false;
+        if (go) s_state.listening = true;
+        UNLOCK();
+        if (!go) continue;
+        buzz(80);
+        /* Capture in 100 ms chunks. */
+        size_t got = 0;
+        const size_t chunk = TALK_RATE / 10 * sizeof(int16_t);
+        while (got < bytes) {
+            size_t n = bytes - got < chunk ? bytes - got : chunk;
+            if (esp_codec_dev_read(mic, buf + got, n) != ESP_CODEC_DEV_OK) break;
+            got += n;
+        }
+        LOCK();
+        s_state.listening = false;
+        UNLOCK();
+        buzz(80);
+        char url[96];
+        strlcpy(url, s_server_url, sizeof(url));
+        char *tail = strstr(url, "/api/level");
+        if (!tail || got == 0) continue;
+        strcpy(tail, "/api/listen");
+        esp_http_client_config_t cfg = {.url = url, .method = HTTP_METHOD_POST, .timeout_ms = 15000, .buffer_size_tx = 4096};
+        esp_http_client_handle_t client = esp_http_client_init(&cfg);
+        if (!client) continue;
+        esp_http_client_set_header(client, "Content-Type", "application/octet-stream");
+        esp_http_client_set_post_field(client, (const char *)buf, (int)got);
+        esp_err_t err = esp_http_client_perform(client);
+        ESP_LOGI(TAG, "listen POST %s HTTP %d", esp_err_to_name(err), esp_http_client_get_status_code(client));
+        esp_http_client_cleanup(client);
+    }
+}
+
 /* ------------------------------------------------------------------ display */
 
-static lv_obj_t *s_status, *s_title, *s_line, *s_sub, *s_water, *s_buttons[5];
+static lv_obj_t *s_status, *s_title, *s_line, *s_sub, *s_water, *s_buttons[6];
 
 static void lang_clicked(lv_event_t *e)
 {
@@ -820,6 +890,8 @@ static void lang_clicked(lv_event_t *e)
     LOCK();
     if (idx == 4) {
         s_state.ev_help = true;
+    } else if (idx == 5) {
+        s_state.ev_talk = true;
     } else {
         s_state.ev_touch = idx;
     }
@@ -863,17 +935,23 @@ static void create_ui(void)
     lv_label_set_text(s_sub, "");
 
     /* Language buttons + HELP. Montserrat has no CJK or Tamil glyphs, so ASCII labels. */
-    static const char *labels[5] = {"BM", "CN", "TA", "EN", "HELP"};
-    for (int i = 0; i < 5; i++) {
+    static const char *labels[6] = {"BM", "CN", "TA", "EN", "HELP", "TALK"};
+    for (int i = 0; i < 6; i++) {
         lv_obj_t *btn = lv_button_create(screen);
-        lv_obj_set_size(btn, i == 4 ? 92 : 64, 52);
-        lv_obj_align(btn, LV_ALIGN_BOTTOM_MID, -150 + i * 72 + (i == 4 ? 14 : 0), -40);
+        if (i == 5) {
+            /* Big push-to-talk button above the language row. */
+            lv_obj_set_size(btn, 200, 64);
+            lv_obj_align(btn, LV_ALIGN_BOTTOM_MID, 0, -104);
+        } else {
+            lv_obj_set_size(btn, i == 4 ? 92 : 64, 52);
+            lv_obj_align(btn, LV_ALIGN_BOTTOM_MID, -150 + i * 72 + (i == 4 ? 14 : 0), -40);
+        }
         lv_obj_set_style_radius(btn, 16, 0);
-        lv_obj_set_style_bg_color(btn, lv_color_hex(i == 4 ? 0x7f1d1d : 0x000000), 0);
+        lv_obj_set_style_bg_color(btn, lv_color_hex(i == 4 ? 0x7f1d1d : i == 5 ? 0x1e3a8a : 0x000000), 0);
         lv_obj_set_style_bg_opa(btn, LV_OPA_50, 0);
         lv_obj_add_event_cb(btn, lang_clicked, LV_EVENT_CLICKED, (void *)(intptr_t)i);
         lv_obj_t *label = lv_label_create(btn);
-        lv_label_set_text(label, labels[i]);
+        lv_label_set_text(label, i == 5 ? LV_SYMBOL_AUDIO "  TALK" : labels[i]);
         lv_obj_set_style_text_font(label, &lv_font_montserrat_20, 0);
         lv_obj_center(label);
         s_buttons[i] = btn;
@@ -908,6 +986,9 @@ static void update_ui(void)
     } else {
         lv_label_set_text(s_water, "");
     }
+    if (s.listening) {
+        lv_label_set_text(s_status, "AWAS  |  LISTENING...  speak now");
+    } else
     lv_label_set_text_fmt(s_status, "AWAS  |  %s %s  |  %s%s%s", s_networks[s_net_index].ssid,
                           !s.wifi_up ? "NO WIFI" : s.online ? "ONLINE" : "OFFLINE",
                           s.tof_ok ? "ToF OK" : s.cam_ok ? "CAM OK" : "no sensor",
@@ -918,6 +999,15 @@ static void update_ui(void)
     for (int i = 0; i < 4; i++) {
         lv_obj_set_style_bg_opa(s_buttons[i], i == active ? LV_OPA_COVER : LV_OPA_50, 0);
     }
+}
+
+static void ai_button_cb(void *handle, void *data)
+{
+    (void)handle;
+    (void)data;
+    LOCK();
+    s_state.ev_talk = true;
+    UNLOCK();
 }
 
 /* ------------------------------------------------------------------ main */
@@ -953,6 +1043,13 @@ void app_main(void)
     xTaskCreate(net_task, "awas_net", 8192, NULL, 5, NULL);
     xTaskCreate(siren_task, "awas_siren", 4096, NULL, 4, NULL);
     xTaskCreate(camera_task, "awas_camera", 8192, NULL, 4, NULL);
+    xTaskCreate(listen_task, "awas_listen", 6144, NULL, 4, NULL);
+    /* Orange AI button on top of the device = push-to-talk. */
+    static button_handle_t buttons[BSP_BUTTON_NUM];
+    int count = 0;
+    if (bsp_iot_button_create(buttons, &count, BSP_BUTTON_NUM) == ESP_OK && count > 0) {
+        iot_button_register_cb(buttons[BSP_BUTTON_AI], BUTTON_SINGLE_CLICK, NULL, ai_button_cb, NULL);
+    }
 
     char last_level[12] = "";
     while (true) {
