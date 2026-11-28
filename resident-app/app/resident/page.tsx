@@ -199,6 +199,7 @@ export default function ResidentPage() {
   const [armed, setArmed] = useState(false);
   const [sent, setSent] = useState<string | null>(null);
   const [tick, setTick] = useState(0);
+  const lastFetch = useRef(0);
   const lastLevel = useRef<Level | null>(null);
   const alarm = useAlarm();
 
@@ -217,6 +218,7 @@ export default function ResidentPage() {
     try {
       const res = await fetch('/api/kiosk', { cache: 'no-store' });
       setSnap(await res.json());
+      lastFetch.current = Date.now();
     } catch {}
   }, []);
 
@@ -270,8 +272,9 @@ export default function ResidentPage() {
   const fg = fire ? '#ffffff' : LEVEL_FG[level];
   const eta = home && snap?.etaMin != null ? Math.max(1, Math.round(snap.etaMin)) : null;
   const rising = home && snap?.risePerMin != null && snap.risePerMin > 0.3;
-  const updatedAgo = snap ? Math.max(0, Math.round((Date.now() - snap.updatedAt) / 1000)) : null;
-  const online = !!snap && updatedAgo !== null;
+  // Seconds since we last heard from the server (not since the level last changed).
+  const updatedAgo = lastFetch.current ? Math.max(0, Math.round((Date.now() - lastFetch.current) / 1000)) : null;
+  const online = !!snap && updatedAgo !== null && updatedAgo < 10;
   void tick;
 
   const shareText = encodeURIComponent(
