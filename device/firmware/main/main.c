@@ -27,6 +27,9 @@
 #include "freertos/FreeRTOS.h"
 #include "freertos/semphr.h"
 #include "freertos/task.h"
+#include "driver/jpeg_encode.h"
+#include "linux/videodev2.h"
+#include "mosaico_module_camera.h"
 #include "mosaico_module_interact.h"
 #include "mosaico_module_mgr.h"
 #include "mosaico_module_tof.h"
@@ -41,6 +44,7 @@ typedef struct {
     bool tof_ok;
     int distance_mm;
     bool interact_ok;
+    bool cam_ok;
     int light;
     bool motion;
     /* One-shot events for the next POST */
@@ -322,6 +326,137 @@ static esp_err_t http_event(esp_http_client_event_t *evt)
     return ESP_OK;
 }
 
+/* Copies a backend reply (level, screen text, siren...) into the shared state. */
+static void apply_reply(const char *reply)
+{
+    LOCK();
+    s_state.online = true;
+    json_str(reply, "level", s_state.level, sizeof(s_state.level));
+    json_str(reply, "hazard", s_state.hazard, sizeof(s_state.hazard));
+    json_str(reply, "lang", s_state.lang, sizeof(s_state.lang));
+    json_bool(reply, "siren", &s_state.siren);
+    json_bool(reply, "powerOut", &s_state.power_out);
+    json_str(reply, "color", s_state.color, sizeof(s_state.color));
+    json_str(reply, "title", s_state.title, sizeof(s_state.title));
+    json_str(reply, "line", s_state.line, sizeof(s_state.line));
+    if (!json_str(reply, "sub", s_state.sub, sizeof(s_state.sub))) {
+        s_state.sub[0] = '\0';
+    }
+    s_state.have_water = json_num(reply, "waterCm", &s_state.water_cm);
+    s_state.reply_seq++;
+    UNLOCK();
+}
+
+/* ------------------------------------------------------------------ camera task */
+/* Sends a JPEG of the gauge every few seconds; the backend reads the water line. */
+
+static mosaico_camera_handle_t s_cam;
+static jpeg_encoder_handle_t s_jpeg_enc;
+static uint8_t *s_jpeg_buf;
+static size_t s_jpeg_cap;
+
+static bool camera_open(void)
+{
+    mosaico_camera_config_t config = MOSAICO_CAMERA_DEFAULT_CONFIG();
+    config.pixel_format = V4L2_PIX_FMT_UYVY;
+    esp_err_t ret = mosaico_camera_new(&config, &s_cam);
+    if (ret == ESP_OK) ret = mosaico_camera_open(s_cam);
+    if (ret == ESP_OK) ret = mosaico_camera_start_stream(s_cam);
+    if (ret != ESP_OK) {
+        if (s_cam && mosaico_camera_del(s_cam) == ESP_OK) s_cam = NULL;
+        return false;
+    }
+    if (!s_jpeg_buf) {
+        mosaico_camera_info_t info = {0};
+        if (mosaico_camera_get_info(s_cam, &info) != ESP_OK) return false;
+        const jpeg_encode_memory_alloc_cfg_t mem = {.buffer_direction = JPEG_ENC_ALLOC_OUTPUT_BUFFER};
+        s_jpeg_buf = jpeg_alloc_encoder_mem(info.frame_buffer_size, &mem, &s_jpeg_cap);
+        const jpeg_encode_engine_cfg_t eng = {.timeout_ms = 1000};
+        if (!s_jpeg_buf || jpeg_new_encoder_engine(&eng, &s_jpeg_enc) != ESP_OK) return false;
+    }
+    return true;
+}
+
+static esp_err_t camera_capture_jpeg(size_t *out_size)
+{
+    mosaico_camera_frame_t frame = {0};
+    ESP_RETURN_ON_ERROR(mosaico_camera_get_frame(s_cam, &frame), TAG, "get frame");
+    esp_err_t err = ESP_ERR_NOT_SUPPORTED;
+    uint32_t encoded = 0;
+    if (frame.pixel_format == V4L2_PIX_FMT_UYVY && frame.size) {
+        const jpeg_encode_cfg_t cfg = {
+            .height = frame.height,
+            .width = frame.width,
+            .src_type = JPEG_ENCODE_IN_FORMAT_YUV422,
+            .sub_sample = JPEG_DOWN_SAMPLING_YUV422,
+            .image_quality = 70,
+        };
+        err = jpeg_encoder_process(s_jpeg_enc, &cfg, frame.data, frame.size, s_jpeg_buf, s_jpeg_cap, &encoded);
+    }
+    esp_err_t ret_err = mosaico_camera_return_frame(s_cam, &frame);
+    ESP_RETURN_ON_ERROR(err, TAG, "JPEG encode");
+    ESP_RETURN_ON_ERROR(ret_err, TAG, "return frame");
+    *out_size = encoded;
+    return ESP_OK;
+}
+
+static void camera_task(void *arg)
+{
+    static char reply[1024];
+    uint32_t next_try = 0;
+    while (true) {
+        vTaskDelay(pdMS_TO_TICKS(AWAS_FRAME_PERIOD_MS));
+        if (!s_cam) {
+            if (now_ms() < next_try) continue;
+            if (!camera_open()) {
+                next_try = now_ms() + 3000;
+                continue;
+            }
+            ESP_LOGI(TAG, "Camera ready");
+            LOCK();
+            s_state.cam_ok = true;
+            UNLOCK();
+        }
+        LOCK();
+        bool wifi_up = s_state.wifi_up;
+        UNLOCK();
+        if (!wifi_up) continue;
+
+        size_t size = 0;
+        if (camera_capture_jpeg(&size) != ESP_OK || size == 0) {
+            ESP_LOGW(TAG, "Camera capture failed");
+            continue;
+        }
+        char url[96];
+        strlcpy(url, s_server_url, sizeof(url));
+        char *tail = strstr(url, "/api/level");
+        if (!tail) continue;
+        strcpy(tail, "/api/frame");
+
+        http_body_t body = {.buf = reply, .len = 0, .cap = sizeof(reply)};
+        reply[0] = '\0';
+        esp_http_client_config_t config = {
+            .url = url,
+            .method = HTTP_METHOD_POST,
+            .timeout_ms = 5000,
+            .event_handler = http_event,
+            .user_data = &body,
+            .buffer_size_tx = 2048,
+        };
+        esp_http_client_handle_t client = esp_http_client_init(&config);
+        esp_http_client_set_header(client, "Content-Type", "image/jpeg");
+        esp_http_client_set_post_field(client, (const char *)s_jpeg_buf, (int)size);
+        esp_err_t err = esp_http_client_perform(client);
+        int status = esp_http_client_get_status_code(client);
+        esp_http_client_cleanup(client);
+        if (err == ESP_OK && status == 200 && body.len > 0) {
+            apply_reply(reply);
+        } else {
+            ESP_LOGW(TAG, "Frame POST failed (%s, HTTP %d)", esp_err_to_name(err), status);
+        }
+    }
+}
+
 static void net_task(void *arg)
 {
     static char reply[1024];
@@ -399,22 +534,7 @@ static void net_task(void *arg)
         }
         failures = 0;
 
-        LOCK();
-        s_state.online = true;
-        json_str(reply, "level", s_state.level, sizeof(s_state.level));
-        json_str(reply, "hazard", s_state.hazard, sizeof(s_state.hazard));
-        json_str(reply, "lang", s_state.lang, sizeof(s_state.lang));
-        json_bool(reply, "siren", &s_state.siren);
-        json_bool(reply, "powerOut", &s_state.power_out);
-        json_str(reply, "color", s_state.color, sizeof(s_state.color));
-        json_str(reply, "title", s_state.title, sizeof(s_state.title));
-        json_str(reply, "line", s_state.line, sizeof(s_state.line));
-        if (!json_str(reply, "sub", s_state.sub, sizeof(s_state.sub))) {
-            s_state.sub[0] = '\0';
-        }
-        s_state.have_water = json_num(reply, "waterCm", &s_state.water_cm);
-        s_state.reply_seq++;
-        UNLOCK();
+        apply_reply(reply);
     }
 }
 
@@ -756,7 +876,7 @@ static void update_ui(void)
     }
     lv_label_set_text_fmt(s_status, "AWAS  |  %s %s  |  %s%s%s", s_networks[s_net_index].ssid,
                           !s.wifi_up ? "NO WIFI" : s.online ? "ONLINE" : "OFFLINE",
-                          s.tof_ok ? "ToF OK" : "no ToF",
+                          s.tof_ok ? "ToF OK" : s.cam_ok ? "CAM OK" : "no sensor",
                           s.interact_ok ? "  |  sensors OK" : "",
                           s.power_out ? "  |  ON BATTERY" : "");
 
@@ -796,6 +916,7 @@ void app_main(void)
     xTaskCreate(sensor_task, "awas_sensors", 6144, NULL, 5, NULL);
     xTaskCreate(net_task, "awas_net", 8192, NULL, 5, NULL);
     xTaskCreate(siren_task, "awas_siren", 4096, NULL, 4, NULL);
+    xTaskCreate(camera_task, "awas_camera", 8192, NULL, 4, NULL);
 
     char last_level[12] = "";
     while (true) {

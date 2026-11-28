@@ -9,3 +9,6 @@
 
 /* How often to send a reading (ms). */
 #define AWAS_POST_PERIOD_MS 2000
+
+/* How often to send a camera frame for water-level reading (ms). */
+#define AWAS_FRAME_PERIOD_MS 2500
