@@ -22,6 +22,12 @@ export interface Note {
   urgent: boolean;
 }
 
+export interface HistoryItem {
+  t: number;
+  kind: 'level' | 'hazard' | 'power' | 'route' | 'help';
+  text: string;
+}
+
 export interface KioskConfig {
   /** Sensor distance (mm) when the container is empty. */
   emptyMm: number;
@@ -60,6 +66,7 @@ interface KioskState {
   lastGreetAt: number;
   lastDeviceAt: number;
   notes: Note[];
+  history: HistoryItem[];
   callRequestedAt: number;
   channel: string | null;
   centreId: string | null;
@@ -93,6 +100,7 @@ function fresh(): KioskState {
     lastGreetAt: 0,
     lastDeviceAt: 0,
     notes: [],
+    history: [],
     callRequestedAt: 0,
     channel: null,
     centreId: CENTRES[0].id,
@@ -162,6 +170,11 @@ export function etaMinutes(): number | null {
   return Math.max(0, (s.config.evacuateCm - s.waterCm) / rate);
 }
 
+function record(kind: HistoryItem['kind'], text: string) {
+  const s = state();
+  s.history = [{ t: Date.now(), kind, text }, ...s.history].slice(0, 40);
+}
+
 function touch(events: KioskEvent[]): KioskEvent[] {
   const s = state();
   s.updatedAt = Date.now();
@@ -170,6 +183,7 @@ function touch(events: KioskEvent[]): KioskEvent[] {
   if (id !== s.centreId) {
     s.centreId = id;
     events.push({ type: 'route', centreId: id });
+    record('route', centre ? `Nearest safe centre is now ${centre.name}` : 'All evacuation routes cut off');
   }
   return events;
 }
@@ -179,6 +193,8 @@ function setLevelInternal(to: Level, events: KioskEvent[]) {
   if (to === s.level) return;
   events.push({ type: 'level', from: s.level, to });
   s.level = to;
+  const water = s.waterCm !== null ? ` (water ${s.waterCm} cm)` : '';
+  record('level', `${to}${water}`);
 }
 
 /** Force a level (hidden keys, or a device that already classifies). */
@@ -274,6 +290,7 @@ export function setPower(out: boolean): KioskEvent[] {
   s.powerOut = out;
   s.darkCount = 0;
   s.lightCount = 0;
+  record('power', out ? 'Power cut at the kiosk, running on battery' : 'Power restored');
   return touch([{ type: 'power', out }]);
 }
 
@@ -296,6 +313,7 @@ export function setHazard(hazard: Hazard): KioskEvent[] {
   const s = state();
   if (s.hazard === hazard) return [];
   s.hazard = hazard;
+  record('hazard', hazard === 'fire' ? 'FIRE reported in the building' : 'Back to flood watch');
   return touch([{ type: 'hazard', hazard }]);
 }
 
@@ -308,6 +326,7 @@ export function setNeighbour(areaId: string, level: Level): KioskEvent[] {
 
 export function requestCall(): KioskEvent[] {
   state().callRequestedAt = Date.now();
+  record('help', 'Help requested, village contact called');
   return [{ type: 'call' }];
 }
 
@@ -376,6 +395,7 @@ export function snapshot() {
     centre,
     areas: AREAS.map((a) => ({ ...a, level: areaLevel(a.id) })),
     notes: s.notes,
+    history: s.history,
     callRequestedAt: s.callRequestedAt,
     deviceOnline: Date.now() - s.lastDeviceAt < 10_000,
     channel: s.channel,

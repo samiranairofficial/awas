@@ -118,6 +118,47 @@ export const FLOOD_STEPS: Record<Level, string[]> = {
   ],
 };
 
+export const FLOOD_STEPS_MS: Record<Level, string[]> = {
+  SAFE: [
+    'Tiada tindakan diperlukan sekarang.',
+    'Kenali pusat pemindahan terdekat anda.',
+    'Sediakan beg kecemasan: IC, ubat, telefon, power bank, dokumen dalam beg plastik.',
+  ],
+  WATCH: [
+    'Kemas beg kecemasan anda sekarang.',
+    'Alihkan kereta ke tempat tinggi sekarang.',
+    'Cas telefon dan power bank.',
+    'Periksa warga emas, OKU dan jiran yang tinggal seorang.',
+  ],
+  EVACUATE: [
+    'Berpindah sekarang ke pusat pemindahan.',
+    'Bantu warga emas, OKU dan kanak-kanak dahulu.',
+    'Matikan suis utama di kotak DB hanya jika selamat dan kering.',
+    'Jangan redah air yang mengalir.',
+    'Jika laluan banjir, naik ke tingkat atas dan hubungi 999.',
+    'Daftar di pusat pemindahan supaya penyelamat tahu anda selamat.',
+  ],
+};
+
+export const FIRE_STEPS_MS = [
+  'Keluar sekarang. Jangan patah balik ambil barang.',
+  'Guna tangga. Jangan guna lif.',
+  'Tunduk rendah di bawah asap.',
+  'Sentuh pintu dengan belakang tangan. Jika panas, guna jalan lain.',
+  'Pergi ke tempat berkumpul dan daftar kehadiran.',
+  'Jika terperangkap: tutup pintu, sumbat celah dengan kain basah, beri isyarat dari tingkap, hubungi 999 atau 994.',
+];
+
+export const EMERGENCY_BAG = [
+  { en: 'IC and documents in a plastic bag', ms: 'IC dan dokumen dalam beg plastik' },
+  { en: 'Medicine for 3 days', ms: 'Ubat untuk 3 hari' },
+  { en: 'Phone, charger and power bank', ms: 'Telefon, pengecas dan power bank' },
+  { en: 'Drinking water and dry food', ms: 'Air minuman dan makanan kering' },
+  { en: 'Torch and whistle', ms: 'Lampu suluh dan wisel' },
+  { en: 'Cash', ms: 'Wang tunai' },
+  { en: 'Baby or elderly needs', ms: 'Keperluan bayi atau warga emas' },
+];
+
 export const FIRE = {
   building: 'Dewan Komuniti Taman Seri Aman (2 floors)',
   exits: 'Staircase A is on your left (east side). Staircase B is behind the stage (west side).',

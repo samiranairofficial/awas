@@ -74,6 +74,7 @@ static awas_state_t s_state = {
     .line = "Connecting to backend...",
 };
 static SemaphoreHandle_t s_lock;
+static volatile uint32_t s_buzz_until; /* motor runs until this time (ms) */
 
 #define LOCK() xSemaphoreTake(s_lock, portMAX_DELAY)
 #define UNLOCK() xSemaphoreGive(s_lock)
@@ -93,6 +94,13 @@ static int lang_index(const char *code)
 static uint32_t now_ms(void)
 {
     return (uint32_t)(esp_timer_get_time() / 1000);
+}
+
+/* Short haptic pulse; the main loop switches the motor off at the deadline. */
+static void buzz(uint32_t ms)
+{
+    s_buzz_until = now_ms() + ms;
+    bsp_motor_set(true);
 }
 
 static uint32_t parse_hex_color(const char *hex, uint32_t fallback)
@@ -505,12 +513,12 @@ static void sensor_task(void *arg)
                 if (in.left_pressed && !prev.left_pressed) {
                     /* Left pad: next language. */
                     s_state.ev_touch = (lang_index(s_state.lang) + 1) % 4;
-                    bsp_motor_set(true);
+                    buzz(120);
                 }
                 if (in.right_pressed && !prev.right_pressed) {
                     /* Right pad: help, rings the village contact. */
                     s_state.ev_help = true;
-                    bsp_motor_set(true);
+                    buzz(120);
                 }
                 uint32_t color = parse_hex_color(s_state.color, 0x16a34a);
                 bool flash = s_state.siren;
@@ -526,7 +534,6 @@ static void sensor_task(void *arg)
                         .b = flash_on ? color & 0xFF : 0,
                     };
                     mosaico_interact_led_fill(interact, rgb);
-                    bsp_motor_set(false);
                 }
             }
         }
@@ -562,7 +569,8 @@ static void siren_task(void *arg)
     const int samples = SIREN_RATE / 4; /* 250 ms per tone */
     int16_t *tone_hi = malloc(samples * sizeof(int16_t));
     int16_t *tone_lo = malloc(samples * sizeof(int16_t));
-    if (!tone_hi || !tone_lo) {
+    int16_t *silence = calloc(samples, sizeof(int16_t));
+    if (!tone_hi || !tone_lo || !silence) {
         ESP_LOGW(TAG, "No memory for siren tones");
         vTaskDelete(NULL);
         return;
@@ -581,7 +589,8 @@ static void siren_task(void *arg)
             esp_codec_dev_write(speaker, tone_hi, samples * sizeof(int16_t));
             esp_codec_dev_write(speaker, tone_lo, samples * sizeof(int16_t));
         } else {
-            vTaskDelay(pdMS_TO_TICKS(200));
+            /* Writing silence keeps the output clean; an idle DMA buffer replays noise. */
+            esp_codec_dev_write(speaker, silence, samples * sizeof(int16_t));
         }
     }
 }
@@ -600,7 +609,7 @@ static void lang_clicked(lv_event_t *e)
         s_state.ev_touch = idx;
     }
     UNLOCK();
-    bsp_motor_set(true);
+    buzz(120);
 }
 
 static lv_obj_t *make_label(lv_obj_t *parent, const lv_font_t *font, lv_align_t align, int x, int y)
@@ -734,10 +743,12 @@ void app_main(void)
         bool evac = strcmp(s_state.level, "EVACUATE") == 0;
         UNLOCK();
         if (changed && evac) {
-            bsp_motor_set(true);
-            vTaskDelay(pdMS_TO_TICKS(600));
+            buzz(600);
+        }
+        if (s_buzz_until && (int32_t)(now_ms() - s_buzz_until) >= 0) {
+            s_buzz_until = 0;
             bsp_motor_set(false);
         }
-        vTaskDelay(pdMS_TO_TICKS(200));
+        vTaskDelay(pdMS_TO_TICKS(50));
     }
 }
