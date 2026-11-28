@@ -1,0 +1,81 @@
+# AWAS: what's built so far (handover)
+
+AWAS ("beware") is a flood and fire safety kiosk. A Mosaico device measures the water level; an Agora voice agent warns residents **before they ask**, answers questions in BM, 中文, தமிழ் and English, points them to the nearest evacuation centre that is still reachable, and calls the village contact at EVACUATE.
+
+Track: **Social Impact**. Submission by 3:30 pm, build freeze 2 pm.
+
+## Who does what
+- **Samira:** Mosaico device (sensors, screen, LEDs, siren, sends readings).
+- **Web teammate:** main web backend and kiosk app.
+- **Already built (below):** a working prototype on the Agora Next.js quickstart. Treat it as the **resident app** version, and reuse any part you like for the main backend.
+
+## What already works (tested)
+- **Water level from the device:** distance → water cm → SAFE / WATCH / EVACUATE. The level changes only after **3 readings in a row agree**, so splashes and hands don't cause false alarms.
+- **Countdown:** rise rate → "evacuate in ~N min at this rate". Demo time scale: 1 real second = 1 flood minute (`KIOSK_TIME_SCALE`, set to 1 for real time). Say this in the README.
+- **Nearest reachable evacuation centre:** the nearest centre whose route doesn't pass through a taman at EVACUATE. If none: "go to the highest floor, call 999".
+- **Neighbouring tamans:** each taman has a level (sample data), so residents can ask "is Taman Mutiara flooded?". Changing a neighbour's level can reroute.
+- **Agent speaks first:** on a level rise, `session.update()` refreshes the prompt with live state, then `session.say()` warns in the chosen language, followed by English (or BM if English is chosen). Tested against a live Agora agent.
+- **Fire profile:** stairs not lift, exits, assembly point, headcount.
+- **Power cut:** light sensor dark 3 times in a row → night mode plus a spoken message.
+- **Languages:** 4 buttons or device touch pads 0–3 (BM, 中文, தமிழ், EN).
+- **Rescue list:** residents' words are sent to the server, and keywords flag them **URGENT** ("tak boleh jalan", "warga emas", "OKU", "bayi", "trapped"...).
+- **Contact page `/contact`:** rings at EVACUATE, fire or a help-button press, shows the rescue list, and "Answer" joins the kiosk's Agora call.
+- **AI model:** Amazon Bedrock if `NEXT_AWS_*` keys are set, otherwise Agora's built-in model. Speech recognition: Agora ARES multilingual (`ms-MY,en-US,zh-CN,ta-IN`), falling back to English if that fails.
+
+## Device ⇄ backend contract (please keep this on the main backend)
+Every 2 s the device sends:
+```
+POST /api/level
+{ "distance_mm": 152, "light": 40, "pir": false, "touch": -1, "button": false }
+```
+- All fields are optional. It can also send `"water_cm": 6.5` or `"level": "WATCH"`.
+- `touch`: 0 = BM, 1 = 中文, 2 = தமிழ், 3 = EN, -1 = none.
+- `button` = help button pressed (rings the contact).
+
+The reply tells the device what to show:
+```
+{ "level": "WATCH", "hazard": "flood", "siren": false, "powerOut": false,
+  "screen": { "color": "#f59e0b", "title": "WATCH",
+              "line": "Pack your emergency bag now.", "sub": "Evacuate in ~8 min", "night": false } }
+```
+If there is no reply, the device keeps the last level on screen and sounds the siren at EVACUATE.
+
+## Other routes
+| Route | What it does |
+|---|---|
+| `GET /api/kiosk` | Full state: level, water cm, rate, ETA, nearest centre, areas, notes, channel |
+| `POST /api/kiosk` | Controls: `{action: "level" \| "water" \| "neighbour" \| "hazard" \| "language" \| "power" \| "presence" \| "call" \| "note" \| "config" \| "reset", ...}` |
+| `POST /api/invite-agent` | Starts the agent (AWAS prompt, `Area.AP`, no idle timeout) and saves the session |
+| `POST /api/stop-conversation` | Stops it |
+
+Calibrate thresholds live without a restart:
+`POST /api/kiosk {"action":"config","config":{"emptyMm":200,"watchCm":6,"evacuateCm":12,"darkBelow":10}}`
+
+## Hidden demo keys (kiosk page)
+`1` SAFE · `2` WATCH · `3` EVACUATE · `↑/↓` water ±1 cm · `4` fire · `5` flood · `p` power cut · `g` greet · `r` reset
+
+## Key files (Agora Next.js quickstart)
+- `lib/flood-data.ts`: sample tamans, evacuation centres, routes, steps, warnings in 4 languages
+- `lib/flood-state.ts`: level logic, 3-in-a-row rule, rise rate, ETA, rerouting, power, notes
+- `lib/kiosk-agent.ts`: builds the live prompt, `session.update` and `session.say` on events
+- `app/api/level`, `app/api/kiosk`: routes above
+- `app/api/invite-agent/route.ts`: agent setup (ARES, Bedrock or default, MiniMax voice)
+- `components/KioskPanel.tsx`: level card, countdown, centre and route, areas, languages, keys
+- `app/contact/page.tsx`: village contact phone page
+
+## Env (`.env.local`, never commit)
+```
+NEXT_PUBLIC_AGORA_APP_ID=...
+NEXT_AGORA_APP_CERTIFICATE=...
+# optional, Amazon Bedrock
+NEXT_AWS_ACCESS_KEY_ID=...
+NEXT_AWS_SECRET_ACCESS_KEY=...
+NEXT_AWS_REGION=us-east-1
+NEXT_BEDROCK_MODEL=us.amazon.nova-pro-v1:0
+```
+
+## Still to check
+- Spoken audio quality in **BM, Mandarin and Tamil** (MiniMax voice). Drop a language if it sounds bad.
+- Whether ARES actually understands all 4 languages in one session.
+- The contact phone needs **HTTPS** for its mic (use a tunnel such as ngrok or cloudflared).
+- **All places, centres, roads and contacts are sample data.** Say so in the README and pitch.

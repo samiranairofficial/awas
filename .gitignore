@@ -1,0 +1,10 @@
+node_modules/
+.next/
+.env*
+!env.local.example
+build/
+managed_components/
+sdkconfig
+sdkconfig.old
+.DS_Store
+*.tsbuildinfo
