@@ -406,10 +406,10 @@ export default function ResidentPage() {
                 <span>{fire ? 'EVACUATE' : level}</span>
               </div>
               <h1 className={`${display.className} mt-4 text-6xl font-bold leading-[0.9]`}>
-                {profile.lang === 'ms' ? headline.ms : headline.en}
+                {headline[profile.lang]}
               </h1>
               <p className={`${display.className} mt-1 text-2xl font-semibold opacity-90`}>
-                {profile.lang === 'ms' ? headline.en : headline.ms}
+                {headline[profile.lang === 'ms' ? 'en' : 'ms']}
               </p>
               {!fire && (
                 <p className="mt-3 text-lg font-semibold">

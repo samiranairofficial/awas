@@ -3,8 +3,8 @@
 import { useEffect, useState } from 'react';
 
 interface Meta {
-  width: number; height: number; lineY: number | null; cm: number | null; t: number;
-  config: { frameEmptyY: number; frameFullY: number; frameFullCm: number; frameThreshold: number };
+  width: number; height: number; lineY: number | null; cm: number | null; threshold: number; t: number;
+  config: { frameEmptyY: number; frameFullY: number; frameFullCm: number; frameThreshold: number; frameRotate: number };
 }
 
 /** Calibration view for the Mosaico camera: shows the latest frame and the detected water line. */
@@ -43,7 +43,17 @@ export default function FramePage() {
         <div className="relative overflow-hidden rounded-2xl bg-black" style={{ aspectRatio: meta && meta.width ? `${meta.width}/${meta.height}` : '4/3' }}>
           {meta && meta.t > 0 && (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={`/api/frame?t=${meta.t}`} alt="Latest camera frame" className="h-full w-full object-cover" key={tick} />
+            <img
+              src={`/api/frame?t=${meta.t}`}
+              alt="Latest camera frame"
+              key={tick}
+              className="absolute left-1/2 top-1/2 max-w-none"
+              style={{
+                // The stored JPEG is unrotated; show it the way the server analysed it.
+                width: c?.frameRotate === 0 ? '100%' : `${(meta.height / meta.width) * 100}%`,
+                transform: `translate(-50%, -50%) rotate(${c?.frameRotate === 90 ? -90 : c?.frameRotate === 270 ? 90 : 0}deg)`,
+              }}
+            />
           )}
           <div className="absolute inset-y-0 left-[42%] w-[16%] border-x border-white/70" />
           {pct(c?.frameEmptyY) && <div className="absolute inset-x-0 h-0.5 bg-[#0e7a50]" style={{ top: pct(c?.frameEmptyY)! }} />}
@@ -54,14 +64,21 @@ export default function FramePage() {
           </div>
         </div>
         <p className="text-sm text-neutral-300">{msg || 'Yellow = detected water line. Green = EMPTY mark. Red = FULL mark.'}</p>
-        <div className="grid grid-cols-2 gap-2">
-          <button type="button" className="rounded-xl bg-[#0e7a50] py-3 font-semibold" onClick={() => { if (meta?.lineY == null) { setMsg('No water line detected.'); return; } setConfig({ frameEmptyY: meta.lineY }); setMsg('EMPTY saved.'); }}>Set EMPTY (0 cm)</button>
-          <button type="button" className="rounded-xl bg-[#b3221c] py-3 font-semibold" onClick={() => { if (meta?.lineY == null) { setMsg('No water line detected.'); return; } setConfig({ frameFullY: meta.lineY }); setMsg('FULL saved.'); }}>Set FULL ({c?.frameFullCm ?? 15} cm)</button>
+        <p className="text-xs text-neutral-400">Three marks on the bottle: fill to each mark, then press its button.</p>
+        <div className="grid grid-cols-3 gap-2">
+          <button type="button" className="rounded-xl bg-[#0e7a50] py-3 text-sm font-semibold" onClick={() => { if (meta?.lineY == null) { setMsg('No water line detected.'); return; } setConfig({ frameEmptyY: meta.lineY }); setMsg('Bottom mark saved (0 cm).'); }}>1. Bottom mark<br /><span className="font-normal opacity-80">SAFE, 0 cm</span></button>
+          <button type="button" className="rounded-xl bg-[#d97706] py-3 text-sm font-semibold" onClick={() => { if (meta?.cm == null) { setMsg('Set the bottom and top marks first.'); return; } setConfig({ watchCm: Math.round(meta.cm * 10) / 10 }); setMsg(`WATCH line saved at ${meta.cm.toFixed(1)} cm.`); }}>2. Amber mark<br /><span className="font-normal opacity-80">WATCH</span></button>
+          <button type="button" className="rounded-xl bg-[#b3221c] py-3 text-sm font-semibold" onClick={() => { if (meta?.lineY == null) { setMsg('No water line detected.'); return; } const full = c?.frameFullCm ?? 15; setConfig({ frameFullY: meta.lineY, evacuateCm: full }); setMsg(`Top mark saved (${full} cm) = EVACUATE.`); }}>3. Top mark<br /><span className="font-normal opacity-80">EVACUATE</span></button>
         </div>
+        <p className="text-xs text-neutral-500">Order: bottom mark, then top mark, then fill to the middle mark and press 2.</p>
         <label className="flex items-center justify-between text-sm"><span>Full height (cm)</span>
           <input type="number" defaultValue={c?.frameFullCm ?? 15} onBlur={(e) => setConfig({ frameFullCm: Number(e.target.value) || 1 })} className="w-24 rounded-lg bg-neutral-800 p-2 text-right" /></label>
-        <label className="flex flex-col gap-1 text-sm"><span className="flex justify-between"><span>Water threshold</span><b>{c?.frameThreshold ?? 70}</b></span>
-          <input type="range" min={20} max={200} value={c?.frameThreshold ?? 70} onChange={(e) => setConfig({ frameThreshold: Number(e.target.value) })} /></label>
+        <label className="flex flex-col gap-1 text-sm"><span className="flex justify-between"><span>Water threshold ({c && c.frameThreshold > 0 ? 'manual' : 'auto'})</span><b>{Math.round(meta?.threshold ?? 0)}</b></span>
+          <input type="range" min={0} max={220} value={c?.frameThreshold ?? 0} onChange={(e) => setConfig({ frameThreshold: Number(e.target.value) })} /><span className="text-xs text-neutral-500">0 = automatic. Drag only if the yellow line is wrong.</span></label>
+        <div className="flex items-center justify-between text-sm"><span>Camera mounting</span>
+          <span className="flex gap-1">{[0, 90, 270].map((r) => (
+            <button key={r} type="button" onClick={() => setConfig({ frameRotate: r })} className={`rounded-lg px-3 py-1 ${c?.frameRotate === r ? 'bg-white text-black' : 'bg-neutral-800'}`}>{r}°</button>
+          ))}</span></div>
         <button type="button" className="text-xs text-neutral-500 underline" onClick={() => setConfig({ frameEmptyY: -1, frameFullY: -1 })}>Reset calibration</button>
       </div>
     </main>

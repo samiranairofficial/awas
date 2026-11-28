@@ -12,12 +12,27 @@ export type Lang = 'ms' | 'en' | 'zh' | 'ta';
 export const LEVELS: Level[] = ['SAFE', 'WATCH', 'EVACUATE'];
 
 /** Headline per level, readable across a room (matches the device screen). */
-export const HEADLINE: Record<Level, { en: string; ms: string }> = {
-  SAFE: { en: 'ALL CLEAR', ms: 'SELAMAT' },
-  WATCH: { en: 'GET READY', ms: 'BERSEDIA' },
-  EVACUATE: { en: 'LEAVE NOW', ms: 'PINDAH SEKARANG' },
+export const HEADLINE: Record<Level, Record<Lang, string>> = {
+  SAFE: { en: 'ALL CLEAR', ms: 'SELAMAT', zh: '安全', ta: 'பாதுகாப்பு' },
+  WATCH: { en: 'GET READY', ms: 'BERSEDIA', zh: '做好准备', ta: 'தயாராகுங்கள்' },
+  EVACUATE: { en: 'LEAVE NOW', ms: 'PINDAH SEKARANG', zh: '立即撤离', ta: 'உடனே வெளியேறுங்கள்' },
 };
-export const FIRE_HEADLINE = { en: 'GET OUT NOW', ms: 'KELUAR SEKARANG' };
+export const FIRE_HEADLINE: Record<Lang, string> = { en: 'GET OUT NOW', ms: 'KELUAR SEKARANG', zh: '立即离开', ta: 'உடனே வெளியேறுங்கள்' };
+
+/** Steps in the chosen language; Mandarin and Tamil fall back to English text (spoken warnings cover them). */
+export function floodSteps(level: Level, lang: Lang): string[] {
+  return lang === 'ms' ? FLOOD_STEPS_MS[level] : FLOOD_STEPS[level];
+}
+export function fireSteps(lang: Lang): string[] {
+  return lang === 'ms' ? FIRE_STEPS_MS : FIRE.steps;
+}
+/** Short UI labels per language. */
+export const UI: Record<Lang, { flood: string; fire: string; stairs: string; goTo: string; water: string; evacIn: (m: number) => string; nearest: string; nearby: string; allCut: string; noAction: string }> = {
+  en: { flood: 'FLOOD', fire: 'FIRE', stairs: 'Use the stairs, not the lift', goTo: 'Go to', water: 'Water', evacIn: (m) => `Evacuate in ~${m} min`, nearest: 'Nearest safe evacuation centre', nearby: 'Nearby areas', allCut: 'All routes cut off. Go to the highest floor and call 999.', noAction: 'No action needed now.' },
+  ms: { flood: 'BANJIR', fire: 'KEBAKARAN', stairs: 'Guna tangga, jangan guna lif', goTo: 'Pergi ke', water: 'Air', evacIn: (m) => `Pindah dalam ~${m} minit`, nearest: 'Pusat pemindahan selamat terdekat', nearby: 'Kawasan berdekatan', allCut: 'Semua laluan terputus. Naik ke tingkat paling atas dan hubungi 999.', noAction: 'Tiada tindakan diperlukan sekarang.' },
+  zh: { flood: '水灾', fire: '火灾', stairs: '走楼梯，不要搭电梯', goTo: '前往', water: '水位', evacIn: (m) => `约${m}分钟后撤离`, nearest: '最近的安全疏散中心', nearby: '附近地区', allCut: '所有路线已中断。请到最高楼层并拨打999。', noAction: '目前无需采取行动。' },
+  ta: { flood: 'வெள்ளம்', fire: 'தீ', stairs: 'படிக்கட்டை பயன்படுத்துங்கள், லிஃப்ட் வேண்டாம்', goTo: 'செல்லுங்கள்', water: 'நீர்', evacIn: (m) => `சுமார் ${m} நிமிடங்களில் வெளியேறுங்கள்`, nearest: 'அருகிலுள்ள பாதுகாப்பான மையம்', nearby: 'அருகிலுள்ள பகுதிகள்', allCut: 'எல்லா வழிகளும் அடைக்கப்பட்டுள்ளன. மேல் தளத்திற்குச் சென்று 999 ஐ அழைக்கவும்.', noAction: 'இப்போது எந்த நடவடிக்கையும் தேவையில்லை.' },
+};
 
 export const LANG_NAMES: Record<Lang, string> = {
   ms: 'Bahasa Melayu',

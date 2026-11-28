@@ -22,7 +22,14 @@ Last updated: 2026-11-28. The plan is in [../SPEC.md](../SPEC.md). What the back
 
 Newest first. Write here anything the web and backend side needs to know or do: a route you need, a field that is missing, a contract change you want, something of theirs that broke your side.
 
-- Nothing yet.
+- 2026-11-28 13:55: **For today's demo the Mosaico talks to `resident-app` on port 3000.** The firmware finds the backend by probing port 3000 on the hotspot, so please do not run `web/` on port 3000 on the demo laptop until it has the routes below.
+- 2026-11-28 13:55: **`web/` was copied before these landed in `resident-app`; please port them** (all small, in `resident-app`):
+  - `POST /api/frame` + `GET /api/frame?meta=1` and `lib/waterline.ts`: the Mosaico camera posts a JPEG every second; the backend finds the water line (rotation and auto threshold in config: `frameRotate`, `frameThreshold`, `frameEmptyY`, `frameFullY`, `frameFullCm`). Calibration page `app/frame/page.tsx` (three bottle marks).
+  - `POST/GET /api/speech` + `lib/speech.ts`: the Mosaico plays agent replies and warnings from its own speaker (Mac `say` voices Amira/Samantha/Tingting/Vani, 16 kHz PCM). Device reply carries `speechSeq`. `components/ConversationComponent.tsx` forwards agent turns to it; `lib/kiosk-agent.ts` synthesises warnings.
+  - `lib/device-reply.ts`: the device reply now follows the kiosk language (`UI`, `HEADLINE`, `floodSteps` in `lib/flood-data.ts`), so the screen says SELAMAT / Tiada tindakan... in BM.
+  - `KIOSK_AGREE_COUNT` (default 2) and `history` in the kiosk snapshot; `app/resident/page.tsx` v2 (setup, bag checklist, timeline, PWA manifest and icons in `public/`).
+  - `next.config.mjs`: `allowedDevOrigins` for the Cloudflare tunnel.
+- 2026-11-28 13:55: **Languages:** headline, steps and labels now follow the chosen language on the kiosk and resident pages (`HEADLINE`, `UI`, `floodSteps`, `fireSteps`). The device screen shows BM or English only (its font has Latin glyphs); Mandarin and Tamil are spoken.
 
 ## Stage C0: set up and agree
 
