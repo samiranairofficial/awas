@@ -4,6 +4,8 @@ The one backend for AWAS, plus the screens that run beside each device. It takes
 
 It started as a copy of [`../resident-app`](../resident-app) at commit `405491b` and has grown from one kiosk to many. The device contract in [`../docs/HANDOVER.md`](../docs/HANDOVER.md) is unchanged, so the Mosaico firmware works as it is.
 
+The plan is in [`../docs/SPEC.md`](../docs/SPEC.md), progress in [`../docs/progress/web.md`](../docs/progress/web.md), and what the citizen app gets from this backend in [`../docs/CONTRACT.md`](../docs/CONTRACT.md).
+
 **All places, evacuation centres, roads and contacts are sample data**, set in the Klang Valley.
 
 ## Run it

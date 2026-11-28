@@ -5,7 +5,7 @@ This guide is for coding agents making changes in `awas/web`: the AWAS main back
 ## AWAS: read this first
 
 - This folder is the one backend for AWAS. `../resident-app` is the citizen app and belongs to another workstream. Do not edit it.
-- The plan, fixed decisions and build phases live in `docs/` at the repo root, with the repo's root `AGENTS.md`. Read them before starting, and update the web progress sheet in the same change as the work. Start a phase only after its plan is approved.
+- Read the repo's root [AGENTS.md](../AGENTS.md) first. The plan is [../docs/SPEC.md](../docs/SPEC.md), with the fixed decisions in section 5 and the build phases in section 9. Progress is in [../docs/progress/web.md](../docs/progress/web.md): update it in the same change as the work. What the citizen app gets from this backend is in [../docs/CONTRACT.md](../docs/CONTRACT.md): update it in the same commit when a piece changes. Start a phase only after its plan is approved.
 - [README.md](./README.md) lists every screen, route and setting in this folder.
 - **The device contract never changes.** `POST /api/level` and its reply are read by the Mosaico firmware by text search for fixed keys. Do not rename, remove or nest those keys. See `../docs/HANDOVER.md`.
 - **Every route awaits `ready()` first** (or `resolveDevice()`, which does). It prepares the database and loads device state. After a change, **await `commit()`** before replying so the change is stored.
