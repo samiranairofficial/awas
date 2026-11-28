@@ -14,6 +14,8 @@ import { ErrorBoundary } from './ErrorBoundary';
 import { LoadingSkeleton } from './LoadingSkeleton';
 import { QuickstartPreCallCard } from './QuickstartPreCallCard';
 import { KioskPanel } from './KioskPanel';
+import { DeviceProvider } from './DeviceContext';
+import { DEFAULT_DEVICE_ID } from '@/lib/constants';
 
 // Dynamically import the ConversationComponent with ssr disabled
 const ConversationComponent = dynamic(() => import('./ConversationComponent'), {
@@ -55,7 +57,12 @@ const AgoraProvider = dynamic(
   { ssr: false },
 );
 
-export default function LandingPage() {
+export default function LandingPage({
+  deviceId = DEFAULT_DEVICE_ID,
+}: {
+  /** Which kiosk this page is. */
+  deviceId?: string;
+}) {
   const [showConversation, setShowConversation] = useState(false);
 
   // Preload heavy modules on mount so they're already cached when the user
@@ -99,6 +106,7 @@ export default function LandingPage() {
           body: JSON.stringify({
             requester_id: responseData.uid,
             channel_name: responseData.channel,
+            device_id: deviceId,
           } as ClientStartRequest),
         })
           .then(async (res) => {
@@ -203,6 +211,7 @@ export default function LandingPage() {
   };
 
   return (
+    <DeviceProvider deviceId={deviceId}>
     <div className="relative flex h-dvh min-h-screen flex-col overflow-hidden bg-background text-foreground">
       {/* Live flood/fire status: always visible, before and during the call. */}
       <KioskPanel compact={showConversation} />
@@ -285,5 +294,6 @@ export default function LandingPage() {
         </div>
       </footer>
     </div>
+    </DeviceProvider>
   );
 }

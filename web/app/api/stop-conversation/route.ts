@@ -1,8 +1,8 @@
 import { NextResponse } from 'next/server';
 import { AgoraClient, Area } from 'agora-agents';
 import { StopConversationRequest } from '@/types/conversation';
-import { setChannel } from '@/lib/flood-state';
-import { setSession } from '@/lib/kiosk-agent';
+import { hasDevice, ready, setChannel } from '@/lib/flood-state';
+import { deviceForAgent, setSession } from '@/lib/kiosk-agent';
 
 function isAgentAlreadyStoppingOrStopped(error: unknown): boolean {
   if (!error || typeof error !== 'object') return false;
@@ -60,8 +60,12 @@ export async function POST(request: Request) {
       throw error;
     }
 
-    setSession(null);
-    setChannel(null);
+    await ready();
+    const deviceId = deviceForAgent(agent_id);
+    if (deviceId && hasDevice(deviceId)) {
+      setSession(deviceId, null);
+      setChannel(deviceId, null);
+    }
     return NextResponse.json({ success: true });
   } catch (error) {
     console.error('Error stopping conversation:', error);

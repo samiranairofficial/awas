@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useDeviceParam } from '@/components/DeviceContext';
 
 /**
  * Camera water-level sensor.
@@ -28,6 +29,7 @@ interface Cal {
 const DEFAULT_CAL: Cal = { emptyY: null, fullY: null, fullCm: 15, threshold: 70 };
 
 export default function SensorPage() {
+  const deviceId = useDeviceParam();
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [cal, setCal] = useState<Cal>(DEFAULT_CAL);
@@ -149,7 +151,7 @@ export default function SensorPage() {
     const now = Date.now();
     if (now - lastPost.current < POST_MS) return;
     lastPost.current = now;
-    fetch('/api/level', {
+    fetch(`/api/level?device=${encodeURIComponent(deviceId)}`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ water_cm: cm }),
@@ -157,7 +159,7 @@ export default function SensorPage() {
       .then((r) => r.json())
       .then((r) => setLevel(r.level ?? '–'))
       .catch(() => setLevel('offline'));
-  }, [cm, sending]);
+  }, [cm, sending, deviceId]);
 
   const calibrate = (which: 'emptyY' | 'fullY') => {
     if (lineY === null) { setStatus('No water line detected yet. Adjust the threshold or lighting.'); return; }

@@ -12,9 +12,9 @@ import {
 } from 'agora-agents';
 import { ClientStartRequest, AgentResponse } from '@/types/conversation';
 import { DEFAULT_AGENT_UID } from '@/lib/agora';
-import { greeting } from '@/lib/flood-data';
-import { setChannel, state } from '@/lib/flood-state';
-import { buildPrompt, setSession } from '@/lib/kiosk-agent';
+import { resolveDevice } from '@/lib/api';
+import { setChannel, snapshot } from '@/lib/flood-state';
+import { buildPrompt, openingLine, setSession } from '@/lib/kiosk-agent';
 
 // agentUid identifies the AI in the RTC channel and shares its default with the client.
 const agentUid = String(DEFAULT_AGENT_UID);
@@ -56,12 +56,13 @@ function buildLlm(greetingText: string) {
   });
 }
 
-function buildAgent(client: AgoraClient, multilingual: boolean) {
-  const s = state();
-  const greetingText = greeting(s.lang, s.level, s.hazard);
+function buildAgent(client: AgoraClient, multilingual: boolean, deviceId: string) {
+  const greetingText = openingLine(deviceId);
+  // Place names the recogniser should expect to hear at this kiosk.
+  const placeNames = snapshot(deviceId).areas.map((a) => a.name.replace(/^(Taman|Kampung|Kawasan|Pusat Bandar) /, ''));
   return new Agent({
     client,
-    instructions: buildPrompt(),
+    instructions: buildPrompt(deviceId),
     greeting: greetingText,
     failureMessage: FAILURE,
     maxHistory: 50,
@@ -90,7 +91,7 @@ function buildAgent(client: AgoraClient, multilingual: boolean) {
     .withStt(
       multilingual
         ? new AresSTT({
-            keywords: ['banjir', 'pindah', 'pusat pemindahan', 'Seri Aman', 'Mutiara', 'Sungai Jernih', 'Bukit Permai'],
+            keywords: ['banjir', 'kebakaran', 'pindah', 'pusat pemindahan', ...placeNames],
             additionalParams: { language: ASR_LANGUAGES },
           })
         : new DeepgramSTT({ model: 'nova-3', language: 'en' }),
@@ -109,6 +110,11 @@ export async function POST(request: NextRequest) {
     const body: ClientStartRequest = await request.json();
     const { requester_id, channel_name } = body;
 
+    // Which kiosk this agent speaks for. Without device_id it is the default device.
+    const found = await resolveDevice(request, body);
+    if ('response' in found) return found.response;
+    const { deviceId } = found;
+
     const appId = requireEnv('NEXT_PUBLIC_AGORA_APP_ID');
     const appCertificate = requireEnv('NEXT_AGORA_APP_CERTIFICATE');
 
@@ -123,7 +129,7 @@ export async function POST(request: NextRequest) {
     const client = new AgoraClient({ area: Area.AP, appId, appCertificate });
 
     const startSession = async (multilingual: boolean) => {
-      const session = buildAgent(client, multilingual).createSession({
+      const session = buildAgent(client, multilingual, deviceId).createSession({
         channel: channel_name,
         agentUid,
         remoteUids: [requester_id],
@@ -144,8 +150,8 @@ export async function POST(request: NextRequest) {
       started = await startSession(false);
     }
 
-    setSession(started.session);
-    setChannel(channel_name);
+    setSession(deviceId, started.session, started.agentId);
+    setChannel(deviceId, channel_name);
 
     return NextResponse.json({
       agent_id: started.agentId,

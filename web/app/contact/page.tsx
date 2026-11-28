@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { IAgoraRTCClient, IMicrophoneAudioTrack } from 'agora-rtc-sdk-ng';
 import type { KioskSnapshot } from '@/lib/flood-state';
-import { VILLAGE_CONTACT } from '@/lib/flood-data';
+import { kioskUrl, useDeviceParam } from '@/components/DeviceContext';
 
 const COLORS = { SAFE: '#15803d', WATCH: '#d97706', EVACUATE: '#dc2626' } as const;
 
@@ -43,6 +43,7 @@ function useRinger() {
 }
 
 export default function ContactPage() {
+  const deviceId = useDeviceParam();
   const [snap, setSnap] = useState<KioskSnapshot | null>(null);
   const [armed, setArmed] = useState(false);
   const [inCall, setInCall] = useState(false);
@@ -54,14 +55,15 @@ export default function ContactPage() {
   useEffect(() => {
     const tick = async () => {
       try {
-        const res = await fetch('/api/kiosk', { cache: 'no-store' });
+        const res = await fetch(kioskUrl(deviceId), { cache: 'no-store' });
+        if (!res.ok) return;
         setSnap(await res.json());
       } catch {}
     };
     tick();
     const id = setInterval(tick, 1000);
     return () => clearInterval(id);
-  }, []);
+  }, [deviceId]);
 
   const alerting =
     !!snap &&
@@ -123,7 +125,7 @@ export default function ContactPage() {
       <div className="mx-auto flex max-w-md flex-col gap-4">
         <header>
           <div className="text-xs uppercase tracking-widest text-neutral-400">Village contact</div>
-          <h1 className="text-xl font-semibold">{VILLAGE_CONTACT.name}</h1>
+          <h1 className="text-xl font-semibold">{snap?.contact.name ?? 'Site contact'}</h1>
         </header>
 
         {!armed && (
@@ -140,7 +142,7 @@ export default function ContactPage() {
           className={`rounded-2xl p-5 ${alerting && !inCall ? 'animate-pulse' : ''}`}
           style={{ background: fire ? '#c2410c' : COLORS[level] }}
         >
-          <div className="text-xs uppercase tracking-widest opacity-90">Taman Seri Aman kiosk</div>
+          <div className="text-xs uppercase tracking-widest opacity-90">{snap?.site.name ?? 'Kiosk'}</div>
           <div className="text-4xl font-bold">{fire ? 'FIRE' : level}</div>
           {!fire && snap?.waterCm !== null && snap?.waterCm !== undefined && (
             <div className="text-sm">Water {snap.waterCm} cm{snap.etaMin !== null ? ` · evacuate in ~${Math.max(1, Math.round(snap.etaMin))} min` : ''}</div>

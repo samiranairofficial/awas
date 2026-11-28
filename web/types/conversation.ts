@@ -10,6 +10,8 @@ export interface AgoraTokenData {
 export interface ClientStartRequest {
   requester_id: string;
   channel_name: string;
+  /** Which kiosk the agent speaks for. Defaults to the first device. */
+  device_id?: string;
 }
 
 export interface StopConversationRequest {

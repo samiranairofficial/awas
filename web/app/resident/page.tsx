@@ -2,18 +2,16 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Barlow, Barlow_Condensed } from 'next/font/google';
+import { kioskUrl, useDeviceParam } from '@/components/DeviceContext';
 import type { HistoryItem, KioskSnapshot } from '@/lib/flood-state';
 import {
   BRAND,
   EMERGENCY_BAG,
   EMERGENCY_NUMBERS,
-  FIRE,
   FIRE_HEADLINE,
-  FIRE_STEPS_MS,
   FLOOD_STEPS,
   FLOOD_STEPS_MS,
   HEADLINE,
-  VILLAGE_CONTACT,
   type Level,
 } from '@/lib/flood-data';
 
@@ -170,8 +168,8 @@ function useAlarm() {
   };
 }
 
-async function post(body: Record<string, unknown>) {
-  await fetch('/api/kiosk', {
+async function send(deviceId: string, body: Record<string, unknown>) {
+  await fetch(kioskUrl(deviceId), {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
@@ -192,6 +190,8 @@ function Section({ title, children, tone = 'light' }: { title: string; children:
 }
 
 export default function ResidentPage() {
+  const deviceId = useDeviceParam();
+  const post = useCallback((body: Record<string, unknown>) => send(deviceId, body), [deviceId]);
   const [snap, setSnap] = useState<KioskSnapshot | null>(null);
   const [profile, setProfile] = useState<Profile>(DEFAULT_PROFILE);
   const [loaded, setLoaded] = useState(false);
@@ -216,11 +216,12 @@ export default function ResidentPage() {
 
   const refresh = useCallback(async () => {
     try {
-      const res = await fetch('/api/kiosk', { cache: 'no-store' });
+      const res = await fetch(kioskUrl(deviceId), { cache: 'no-store' });
+      if (!res.ok) return;
       setSnap(await res.json());
       lastFetch.current = Date.now();
     } catch {}
-  }, []);
+  }, [deviceId]);
 
   useEffect(() => {
     refresh();
@@ -266,7 +267,7 @@ export default function ResidentPage() {
 
   const headline = fire ? FIRE_HEADLINE : HEADLINE[level];
   const steps = fire
-    ? (profile.lang === 'ms' ? FIRE_STEPS_MS : FIRE.steps).slice(0, 4)
+    ? ((profile.lang === 'ms' ? snap?.fire.stepsMs : snap?.fire.steps) ?? []).slice(0, 4)
     : (profile.lang === 'ms' ? FLOOD_STEPS_MS : FLOOD_STEPS)[level];
   const bg = fire ? '#c2410c' : LEVEL_BG[level];
   const fg = fire ? '#ffffff' : LEVEL_FG[level];
@@ -279,7 +280,7 @@ export default function ResidentPage() {
 
   const shareText = encodeURIComponent(
     fire
-      ? `${BRAND}: FIRE at ${FIRE.building}. Use the stairs, not the lift. Assemble at ${FIRE.assembly}.`
+      ? `${BRAND}: FIRE at ${snap?.fire.building ?? ''}. Use the stairs, not the lift. Assemble at ${snap?.fire.assembly ?? ''}.`
       : `${BRAND} ${t.flood} ${level} in ${myArea?.name ?? ''}${snap?.waterCm != null && home ? `, water ${snap.waterCm} cm` : ''}.` +
         (snap?.centre && level !== 'SAFE' ? ` Go to ${snap.centre.name} via ${snap.centre.route}.` : '') +
         ` ${typeof window !== 'undefined' ? window.location.href : ''}`,
@@ -441,8 +442,8 @@ export default function ResidentPage() {
             <Section title={fire ? t.assembly : t.whereToGo} tone="green">
               {fire ? (
                 <>
-                  <p className={`${display.className} text-3xl font-bold uppercase leading-tight`}>→ {FIRE.assembly}</p>
-                  <p className="mt-1 text-sm opacity-90">{FIRE.exits}</p>
+                  <p className={`${display.className} text-3xl font-bold uppercase leading-tight`}>→ {snap?.fire.assembly}</p>
+                  <p className="mt-1 text-sm opacity-90">{snap?.fire.exits}</p>
                 </>
               ) : snap?.centre ? (
                 <>
@@ -538,8 +539,8 @@ export default function ResidentPage() {
             </Section>
 
             <Section title={t.contact} tone="dark">
-              <p className="font-semibold">{VILLAGE_CONTACT.name}</p>
-              <p className="text-sm opacity-80">{VILLAGE_CONTACT.phone}</p>
+              <p className="font-semibold">{snap?.contact.name}</p>
+              <p className="text-sm opacity-80">{snap?.contact.phone}</p>
               <p className="mt-2 text-xs opacity-70">{EMERGENCY_NUMBERS}</p>
             </Section>
 

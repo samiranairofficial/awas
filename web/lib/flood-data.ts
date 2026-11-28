@@ -217,6 +217,26 @@ export function fireWarning(lang: Lang): string {
   return t[lang];
 }
 
+/**
+ * Spoken fire warning for any site: the standard sentence plus that site's
+ * assembly point. A site can supply its own wording per language instead.
+ */
+export function fireWarningAt(
+  lang: Lang,
+  fire: { assembly: string; spoken?: Partial<Record<Lang, string>> },
+): string {
+  const own = fire.spoken?.[lang];
+  if (own) return own;
+  const place = fire.assembly.replace(/^The /, 'the ');
+  const t: Record<Lang, string> = {
+    ms: `Kebakaran. Keluar sekarang. Guna tangga, jangan guna lif. Berkumpul di ${place}.`,
+    en: `Fire. Leave now. Use the stairs, not the lift. Assemble at ${place}.`,
+    zh: `火灾。请立即离开。走楼梯，不要搭电梯。集合地点：${place}。`,
+    ta: `தீ விபத்து. உடனே வெளியேறுங்கள். படிக்கட்டை பயன்படுத்துங்கள், லிஃப்ட் வேண்டாம். கூடும் இடம்: ${place}.`,
+  };
+  return t[lang];
+}
+
 export function greeting(lang: Lang, level: Level, hazard: Hazard): string {
   if (hazard === 'fire') return fireWarning(lang);
   const t: Record<Lang, Record<Level, string>> = {

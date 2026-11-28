@@ -1,8 +1,10 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import Link from 'next/link';
 import type { KioskSnapshot } from '@/lib/flood-state';
-import { FIRE, FLOOD_STEPS, type Lang, type Level } from '@/lib/flood-data';
+import { FLOOD_STEPS, type Lang, type Level } from '@/lib/flood-data';
+import { kioskUrl, useDeviceId } from './DeviceContext';
 
 const LEVEL_STYLE: Record<Level, { bg: string; label: Record<Lang, string> }> = {
   SAFE: { bg: '#15803d', label: { ms: 'SELAMAT', en: 'SAFE', zh: '安全', ta: 'பாதுகாப்பு' } },
@@ -21,8 +23,8 @@ const RESIDENT_URL = process.env.NEXT_PUBLIC_RESIDENT_URL ?? '';
 
 const NEXT_LEVEL: Record<Level, Level> = { SAFE: 'WATCH', WATCH: 'EVACUATE', EVACUATE: 'SAFE' };
 
-async function post(body: Record<string, unknown>) {
-  const res = await fetch('/api/kiosk', {
+async function send(deviceId: string, body: Record<string, unknown>) {
+  const res = await fetch(kioskUrl(deviceId), {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
@@ -31,16 +33,22 @@ async function post(body: Record<string, unknown>) {
 }
 
 export function KioskPanel({ compact = false }: { compact?: boolean }) {
+  const deviceId = useDeviceId();
   const [snap, setSnap] = useState<KioskSnapshot | null>(null);
+  const post = useCallback(
+    (body: Record<string, unknown>) => send(deviceId, body),
+    [deviceId],
+  );
 
   const refresh = useCallback(async () => {
     try {
-      const res = await fetch('/api/kiosk', { cache: 'no-store' });
+      const res = await fetch(kioskUrl(deviceId), { cache: 'no-store' });
+      if (!res.ok) return;
       setSnap(await res.json());
     } catch {
       // Server restarting; keep the last state on screen.
     }
-  }, []);
+  }, [deviceId]);
 
   useEffect(() => {
     refresh();
@@ -69,7 +77,7 @@ export function KioskPanel({ compact = false }: { compact?: boolean }) {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [snap?.powerOut]);
+  }, [snap?.powerOut, post]);
 
   if (!snap) return null;
 
@@ -79,7 +87,8 @@ export function KioskPanel({ compact = false }: { compact?: boolean }) {
   const title = fire
     ? { ms: 'KEBAKARAN', en: 'FIRE', zh: '火灾', ta: 'தீ' }[snap.lang]
     : style.label[snap.lang];
-  const steps = fire ? FIRE.steps.slice(0, 3) : FLOOD_STEPS[snap.level].slice(0, 3);
+  const steps = fire ? snap.fire.steps.slice(0, 3) : FLOOD_STEPS[snap.level].slice(0, 3);
+  const deviceQuery = `?device=${encodeURIComponent(deviceId)}`;
   const night = snap.powerOut;
   const eta = snap.etaMin !== null ? Math.max(1, Math.round(snap.etaMin)) : null;
 
@@ -96,7 +105,7 @@ export function KioskPanel({ compact = false }: { compact?: boolean }) {
         >
           <div className="flex flex-wrap items-baseline justify-between gap-2">
             <span className="text-xs font-semibold uppercase tracking-widest opacity-90">
-              AWAS · {fire ? FIRE.building : 'Taman Seri Aman'}
+              AWAS · {fire ? snap.fire.building : snap.site.name}
             </span>
             <span className="rounded-full bg-black/25 px-2 py-0.5 text-xs">
               {snap.deviceOnline ? 'Sensor online' : 'Sensor offline'}
@@ -129,8 +138,8 @@ export function KioskPanel({ compact = false }: { compact?: boolean }) {
           {fire ? (
             <div>
               <div className="text-xs font-semibold uppercase tracking-widest opacity-70">Way out</div>
-              <div className="mt-1 text-lg font-semibold">⬅ {FIRE.exits}</div>
-              <div className="mt-1 text-sm opacity-80">Assembly point: {FIRE.assembly}</div>
+              <div className="mt-1 text-lg font-semibold">⬅ {snap.fire.exits}</div>
+              <div className="mt-1 text-sm opacity-80">Assembly point: {snap.fire.assembly}</div>
             </div>
           ) : (
             <div>
@@ -210,9 +219,10 @@ export function KioskPanel({ compact = false }: { compact?: boolean }) {
               </button>
             ))}
             <span className="ml-auto flex gap-3 text-[11px] opacity-70">
-              <a href="/resident" target="_blank" rel="noopener" className="underline">Resident app</a>
-              <a href="/contact" target="_blank" rel="noopener" className="underline">Contact phone</a>
-              <a href="/sensor" target="_blank" rel="noopener" className="underline">Camera sensor</a>
+              <Link href="/" className="underline">All kiosks</Link>
+              <a href={`/resident${deviceQuery}`} target="_blank" rel="noopener" className="underline">Resident app</a>
+              <a href={`/contact${deviceQuery}`} target="_blank" rel="noopener" className="underline">Contact phone</a>
+              <a href={`/sensor${deviceQuery}`} target="_blank" rel="noopener" className="underline">Camera sensor</a>
               <span>Sample data</span>
             </span>
           </div>

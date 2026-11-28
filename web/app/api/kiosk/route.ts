@@ -1,15 +1,17 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { LEVELS, type Hazard, type Lang, type Level } from '@/lib/flood-data';
+import { z } from 'zod';
+import { bad, resolveDevice } from '@/lib/api';
 import {
   addNote,
+  commit,
   forceLevel,
   ingestWaterCm,
   presence,
   requestCall,
   reset,
+  setAreaLevel,
   setHazard,
   setLanguage,
-  setNeighbour,
   setPower,
   snapshot,
   state,
@@ -20,74 +22,109 @@ import { handleEvents, refreshPrompt } from '@/lib/kiosk-agent';
 
 export const dynamic = 'force-dynamic';
 
-const LANGS: Lang[] = ['ms', 'en', 'zh', 'ta'];
+const Level = z.enum(['SAFE', 'WATCH', 'EVACUATE']);
+const Hazard = z.enum(['flood', 'fire']);
+const Lang = z.enum(['ms', 'en', 'zh', 'ta']);
+const Config = z
+  .object({
+    emptyMm: z.number().positive(),
+    watchCm: z.number().nonnegative(),
+    evacuateCm: z.number().positive(),
+    darkBelow: z.number().nonnegative(),
+  })
+  .partial();
 
-/** Controls for the kiosk page, hidden demo keys and the contact phone. */
+/**
+ * Controls for one kiosk: the kiosk page, demo keys, the resident app, the
+ * contact phone and the simulator. `?device=` picks the kiosk; without it this
+ * is the default device.
+ */
 export async function POST(request: NextRequest) {
-  const body = await request.json().catch(() => ({}));
-  const action = String(body.action ?? '');
+  const body = (await request.json().catch(() => ({}))) as Record<string, unknown>;
+  const found = await resolveDevice(request, body);
+  if ('response' in found) return found.response;
+  const { deviceId } = found;
+
+  const action = String(body?.action ?? '');
   let events: KioskEvent[] = [];
+  let promptStale = false;
 
   switch (action) {
-    case 'level':
-      if (!LEVELS.includes(body.level)) return bad('level must be SAFE, WATCH or EVACUATE');
-      events = forceLevel(body.level as Level);
+    case 'level': {
+      const level = Level.safeParse(body.level);
+      if (!level.success) return bad('level must be SAFE, WATCH or EVACUATE');
+      events = forceLevel(deviceId, level.data);
       break;
+    }
     case 'water': {
-      // Simulated pour: nudge the water height up or down by `delta` cm.
-      const current = state().waterCm ?? 0;
-      const cm = typeof body.cm === 'number' ? body.cm : current + Number(body.delta ?? 0);
+      // Simulated pour: set the water height, or nudge it up or down by `delta` cm.
+      const cm = z.number().safeParse(body.cm);
+      const delta = z.number().safeParse(body.delta);
+      if (!cm.success && !delta.success) return bad('send cm or delta as a number');
+      const current = state(deviceId).waterCm ?? 0;
+      const target = cm.success ? cm.data : current + (delta.success ? delta.data : 0);
       // Three readings so the three-in-a-row rule passes immediately.
-      for (let i = 0; i < 3; i++) events.push(...ingestWaterCm(cm, Date.now() + i));
+      const now = Date.now();
+      for (let i = 0; i < 3; i++) events.push(...ingestWaterCm(deviceId, target, now + i));
       break;
     }
     case 'neighbour':
-      if (!LEVELS.includes(body.level)) return bad('level must be SAFE, WATCH or EVACUATE');
-      events = setNeighbour(String(body.area), body.level as Level);
-      break;
-    case 'hazard':
-      if (body.hazard !== 'flood' && body.hazard !== 'fire') return bad('hazard must be flood or fire');
-      events = setHazard(body.hazard as Hazard);
-      break;
-    case 'language':
-      if (!LANGS.includes(body.lang)) return bad('lang must be ms, en, zh or ta');
-      events = setLanguage(body.lang as Lang);
-      break;
-    case 'power':
-      events = setPower(Boolean(body.out));
-      break;
-    case 'presence':
-      events = presence();
-      break;
-    case 'call':
-      events = requestCall();
-      break;
-    case 'note': {
-      const note = addNote(String(body.text ?? ''));
-      // Urgent notes go into the agent's prompt so it can refer to them.
-      if (note?.urgent) await refreshPrompt();
+    case 'area': {
+      const level = Level.safeParse(body.level);
+      if (!level.success) return bad('level must be SAFE, WATCH or EVACUATE');
+      events = setAreaLevel(String(body.area ?? ''), level.data);
       break;
     }
-    case 'config':
-      updateConfig(body.config ?? {});
-      await refreshPrompt();
+    case 'hazard': {
+      const hazard = Hazard.safeParse(body.hazard);
+      if (!hazard.success) return bad('hazard must be flood or fire');
+      events = setHazard(deviceId, hazard.data);
       break;
+    }
+    case 'language': {
+      const lang = Lang.safeParse(body.lang);
+      if (!lang.success) return bad('lang must be ms, en, zh or ta');
+      events = setLanguage(deviceId, lang.data);
+      break;
+    }
+    case 'power':
+      events = setPower(deviceId, Boolean(body.out));
+      break;
+    case 'presence':
+      events = presence(deviceId);
+      break;
+    case 'call':
+      events = requestCall(deviceId);
+      break;
+    case 'note': {
+      const note = addNote(deviceId, String(body.text ?? ''));
+      // Urgent notes go into the agent's prompt so it can refer to them.
+      promptStale = Boolean(note?.urgent);
+      break;
+    }
+    case 'config': {
+      const config = Config.safeParse(body.config ?? {});
+      if (!config.success) return bad('config values must be numbers');
+      updateConfig(deviceId, config.data);
+      promptStale = true;
+      break;
+    }
     case 'reset':
-      events = reset();
-      await refreshPrompt();
+      events = reset(deviceId);
+      promptStale = true;
       break;
     default:
       return bad('unknown action');
   }
 
+  await commit();
+  if (promptStale) await refreshPrompt(deviceId);
   await handleEvents(events);
-  return NextResponse.json(snapshot());
+  return NextResponse.json(snapshot(deviceId));
 }
 
-export async function GET() {
-  return NextResponse.json(snapshot());
-}
-
-function bad(error: string) {
-  return NextResponse.json({ error }, { status: 400 });
+export async function GET(request: NextRequest) {
+  const found = await resolveDevice(request);
+  if ('response' in found) return found.response;
+  return NextResponse.json(snapshot(found.deviceId));
 }

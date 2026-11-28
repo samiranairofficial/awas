@@ -8,9 +8,9 @@ export const viewport: Viewport = {
 };
 
 export const metadata: Metadata = {
-  title: 'Talk to your voice agent | Agora',
+  title: 'AWAS',
   description:
-    "Next.js quickstart: real-time voice agent with live transcript, streaming audio, and low latency from Agora's Conversational AI Engine—API routes in one repo.",
+    'AWAS: flood and fire safety kiosks that warn people out loud, in four languages, and bring in an operator when help is needed.',
   icons: {
     icon: [
       { url: '/favicon.ico' },

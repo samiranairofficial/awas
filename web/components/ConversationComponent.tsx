@@ -44,6 +44,7 @@ import {
 } from './QuickstartPipelineMetrics';
 import { QuickstartTranscriptPanel } from './QuickstartTranscriptPanel';
 import type { ConversationComponentProps } from '@/types/conversation';
+import { kioskUrl, useDeviceId } from './DeviceContext';
 
 // Cap the displayed issues list to avoid overwhelming the UI during a cascade of errors.
 const MAX_CONNECTION_ISSUES = 6;
@@ -372,6 +373,7 @@ export default function ConversationComponent({
 
   // Send each finished resident utterance to the kiosk server once, so urgent
   // cases ("my mum cannot walk") reach the village contact's rescue list.
+  const deviceId = useDeviceId();
   const sentTurnsRef = useRef<Set<string>>(new Set());
   useEffect(() => {
     const localUid = String(client.uid);
@@ -380,13 +382,13 @@ export default function ConversationComponent({
       const key = `${m.turn_id}:${m.text}`;
       if (sentTurnsRef.current.has(key)) continue;
       sentTurnsRef.current.add(key);
-      fetch('/api/kiosk', {
+      fetch(kioskUrl(deviceId), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ action: 'note', text: m.text }),
       }).catch(() => {});
     }
-  }, [messageList, client.uid]);
+  }, [messageList, client.uid, deviceId]);
 
   const currentInProgressMessage = useMemo(() => {
     // The live partial turn renders separately from the completed history list.
