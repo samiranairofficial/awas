@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { bad } from '@/lib/api';
-import { ready } from '@/lib/flood-state';
+import { readyFlags as ready } from '@/lib/flags';
 import { siteDetail } from '@/lib/site-views';
 import { hasSite } from '@/lib/sites';
 

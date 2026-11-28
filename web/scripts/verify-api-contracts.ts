@@ -686,6 +686,108 @@ async function verifyAreasAndSites() {
   assert(missing.status === 404, 'GET /api/sites/[id] should return 404 for an unknown site');
 }
 
+/** Flags: caution by itself at WATCH, an alert for an operator at EVACUATE, a warning once verified. */
+async function verifyFlags() {
+  const { GET: getFlags } = await import('../app/api/flags/route');
+  const { POST: actOn } = await import('../app/api/flags/[id]/route');
+  const { GET: getAreas } = await import('../app/api/areas/route');
+  const { setSession } = await import('../lib/kiosk-agent');
+
+  const open = async () => ((await (await getFlags()).json()) as { flags: Json[] }).flags;
+  const forStation = async () => (await open()).filter((f) => f.siteId === 'stesen-kenanga');
+  const act = async (id: string, action: unknown) => {
+    const response = await actOn(
+      new NextRequest(`http://localhost:3000/api/flags/${id}`, {
+        body: JSON.stringify({ action }),
+        method: 'POST',
+      }),
+      { params: Promise.resolve({ id }) },
+    );
+    return { response, body: (await response.json()) as Json };
+  };
+
+  // The earlier fire report at the station left an alert waiting. Dismiss it to start clean.
+  const leftover = await forStation();
+  assert(
+    leftover.length === 1 && leftover[0].state === 'UNVERIFIED' && leftover[0].hazard === 'fire',
+    'a fire report should raise an alert that waits for an operator',
+  );
+  const dismissed = await act(leftover[0].id as string, 'dismiss');
+  assert(dismissed.body.flag && (dismissed.body.flag as Json).state === 'DISMISSED', 'dismiss should close an alert');
+  assert((await forStation()).length === 0, 'a dismissed flag should leave the open list');
+
+  // WATCH flags a caution with nobody doing anything.
+  await postKiosk('kiosk-4', { action: 'level', level: 'WATCH' });
+  let flags = await forStation();
+  assert(flags.length === 1 && flags[0].state === 'CAUTION', 'WATCH should flag a caution by itself');
+  const id = flags[0].id as string;
+
+  // Back to safe closes a caution by itself, and a new WATCH opens a new one.
+  await postKiosk('kiosk-4', { action: 'level', level: 'SAFE' });
+  assert((await forStation()).length === 0, 'a caution should close by itself when the water is safe again');
+  await postKiosk('kiosk-4', { action: 'level', level: 'WATCH' });
+  flags = await forStation();
+  assert(flags.length === 1 && flags[0].id !== id, 'a new WATCH should open a new caution');
+  const second = flags[0].id as string;
+
+  // EVACUATE turns the same flag into an alert, not a second flag.
+  await postKiosk('kiosk-4', { action: 'level', level: 'EVACUATE' });
+  flags = await forStation();
+  assert(
+    flags.length === 1 && flags[0].id === second && flags[0].state === 'UNVERIFIED',
+    'a caution that gets worse should become the alert, with one flag per site',
+  );
+  assert((await open())[0].state === 'UNVERIFIED', 'alerts waiting for an operator should come first');
+
+  const areasBefore = ((await (await getAreas()).json()) as { areas: Json[] }).areas;
+  assert(
+    areasBefore.find((a) => a.id === 'kenanga-stesen')?.warning === null,
+    'an area should not be under warning before an operator verifies',
+  );
+
+  // Verify warns the area: the area carries the warning and its kiosks speak.
+  const said: string[] = [];
+  setSession('kiosk-4', {
+    update: async () => {},
+    say: async (text: string) => {
+      said.push(text);
+    },
+  } as never);
+  const verified = await act(second, 'verify');
+  assert((verified.body.flag as Json).state === 'WARNING', 'verify should turn an alert into a warning');
+  assert(said.length === 2, 'every kiosk in the warned area should speak the warning in two languages');
+  setSession('kiosk-4', null);
+  const areasAfter = ((await (await getAreas()).json()) as { areas: Json[] }).areas;
+  assert(
+    JSON.stringify(areasAfter.find((a) => a.id === 'kenanga-stesen')?.warning) ===
+      JSON.stringify({ hazard: 'flood' }),
+    'a verified warning should show on the area for the citizen app',
+  );
+
+  // Rules for the operator's buttons.
+  assert((await act(second, 'dismiss')).response.status === 409, 'a warning cannot be dismissed');
+  assert((await act(second, 'dance')).response.status === 400, 'an unknown action should be rejected');
+  assert((await act('f_nope', 'verify')).response.status === 404, 'an unknown flag should return 404');
+  const cleared = await act(second, 'clear');
+  assert((cleared.body.flag as Json).state === 'CLEARED', 'clear should end a warning');
+  assert((await forStation()).length === 0, 'a cleared warning should leave the open list');
+
+  // The help button raises an alert too. Leave it open to prove flags survive a restart.
+  await postKiosk('kiosk-4', { action: 'level', level: 'SAFE' });
+  await postKiosk('kiosk-4', { action: 'call' });
+  flags = await forStation();
+  assert(flags.length === 1 && flags[0].reason === 'help', 'a help press should raise an alert');
+
+  const { GET: getEvents } = await import('../app/api/events/route');
+  const events = ((await (
+    await getEvents(new NextRequest('http://localhost:3000/api/events?limit=50'))
+  ).json()) as { events: Json[] }).events;
+  assert(
+    events.some((e) => e.kind === 'flag' && String(e.text).startsWith('Verified by operator')),
+    'every operator decision should be in the record',
+  );
+}
+
 /** The data must still be there after the server restarts. */
 async function verifyStateSurvivesRestart() {
   const before = await getKiosk('kiosk-3');
@@ -694,6 +796,7 @@ async function verifyStateSurvivesRestart() {
   delete g.__awas;
   delete g.__awasRef;
   delete g.__awasDb;
+  delete g.__awasFlags;
 
   const after = await getKiosk('kiosk-3');
   assert(after.body.level === 'EVACUATE', 'a device should keep its level across a restart');
@@ -705,6 +808,12 @@ async function verifyStateSurvivesRestart() {
   );
   const one = await getKiosk('kiosk-1');
   assert(one.body.level === 'EVACUATE', 'every device should be restored, not only one');
+  const { GET: getFlags } = await import('../app/api/flags/route');
+  const flags = ((await (await getFlags()).json()) as { flags: Json[] }).flags;
+  assert(
+    flags.some((f) => f.siteId === 'stesen-kenanga' && f.reason === 'help'),
+    'open flags should be restored after a restart',
+  );
 }
 
 /** Each kiosk has its own agent, and that agent speaks first when its level rises. */
@@ -782,6 +891,7 @@ async function main() {
   await verifyKioskControlsAndFire();
   await verifyReroutingAcrossDevices();
   await verifyAreasAndSites();
+  await verifyFlags();
   await verifyStateSurvivesRestart();
   await verifyAgentIsPerDevice();
   await verifyInviteAgentValidation();

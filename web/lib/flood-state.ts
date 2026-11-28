@@ -43,7 +43,7 @@ export interface Note {
 
 export interface HistoryItem {
   t: number;
-  kind: 'level' | 'hazard' | 'power' | 'route' | 'help';
+  kind: 'level' | 'hazard' | 'power' | 'route' | 'help' | 'flag';
   text: string;
 }
 
@@ -367,6 +367,16 @@ function setLevelInternal(s: DeviceState, to: Level, events: KioskEvent[]) {
   s.level = to;
   const water = s.waterCm !== null ? ` (water ${s.waterCm} cm)` : '';
   record(s, 'level', `${to}${water}`);
+}
+
+/** Adds a line to a kiosk's record, kept in the database. */
+export function recordEvent(deviceId: string, kind: HistoryItem['kind'], text: string) {
+  record(state(deviceId), kind, text);
+}
+
+/** Queues a database write for the next commit(). */
+export function queueWrite(job: () => Promise<unknown>) {
+  store().pending.push(job);
 }
 
 /** Force a level (demo keys, simulator, or a device that already classifies). */

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { bad, resolveDevice } from '@/lib/api';
+import { flagEvents } from '@/lib/flags';
 import {
   addNote,
   commit,
@@ -117,6 +118,7 @@ export async function POST(request: NextRequest) {
       return bad('unknown action');
   }
 
+  flagEvents(events);
   await commit();
   if (promptStale) await refreshPrompt(deviceId);
   await handleEvents(events);

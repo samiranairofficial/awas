@@ -75,3 +75,31 @@ export interface DeviceSummary {
   lastSeenAt: number | null;
   updatedAt: number;
 }
+
+/** Why a flag was raised. */
+export type FlagReason = 'level' | 'fire' | 'help';
+
+/**
+ * CAUTION: raised by itself at WATCH, needs nobody.
+ * UNVERIFIED: an alert waiting for an operator to check.
+ * WARNING: an operator verified it, and the area is being warned.
+ * DISMISSED and CLEARED are closed.
+ */
+export type FlagState = 'CAUTION' | 'UNVERIFIED' | 'WARNING' | 'DISMISSED' | 'CLEARED';
+
+export interface Flag {
+  id: string;
+  siteId: string;
+  siteName: string;
+  areaId: string;
+  areaName: string;
+  districtName: string;
+  deviceId: string;
+  hazard: Hazard;
+  reason: FlagReason;
+  state: FlagState;
+  /** The site's level right now, which may have moved since the flag opened. */
+  level: Level;
+  openedAt: number;
+  updatedAt: number;
+}

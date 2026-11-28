@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { bad, resolveDevice } from '@/lib/api';
+import { flagEvents } from '@/lib/flags';
 import { FIRE_HEADLINE, FLOOD_STEPS, HEADLINE } from '@/lib/flood-data';
 import { commit, ingestDevice, snapshot } from '@/lib/flood-state';
 import { handleEvents } from '@/lib/kiosk-agent';
@@ -78,6 +79,7 @@ export async function POST(request: NextRequest) {
   if ('response' in found) return found.response;
 
   const events = ingestDevice(found.deviceId, parsed.data);
+  flagEvents(events);
   await commit();
   // Reply to the device straight away; the agent speaks in the background.
   handleEvents(events).catch((err) => console.error('[level] events failed:', err));
