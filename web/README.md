@@ -30,9 +30,9 @@ The database is a file at `data/awas.db`. It is created and filled with the samp
 | `/sensor?device=` | Camera water-level sensor, for when there is no distance module |
 | `/resident?device=` | The prototype's resident page. The citizen app is being built in `../resident-app`; this copy is removed once that app is connected to this backend |
 
-The five sample kiosks are `kiosk-1` (village hall in Hulu Langat, the real Mosaico and the working prototype), `kiosk-2` (apartment block), `kiosk-3` (office tower), `kiosk-4` (train station) and `kiosk-5` (housing area). Only `kiosk-1` has a real device; drive the others from the simulator. They sit in three sample districts: Hulu Langat, Petaling and Klang.
+The six sample kiosks are `kiosk-1` (village hall in Hulu Langat, the real Mosaico and the working prototype), `kiosk-2` (apartment block), `kiosk-3` (office tower), `kiosk-4` (train station) `kiosk-5` (housing area) and `kiosk-6` (surau, in the same area as `kiosk-2`, so one area has two kiosks). Only `kiosk-1` has a real device; drive the others from the simulator. They sit in three sample districts: Hulu Langat, Petaling and Klang.
 
-A database made before a sample district was added picks it up at the next start. Nothing stored is removed.
+A database made before a sample district, site or kiosk was added picks it up at the next start. Nothing stored is removed.
 
 ## Routes
 

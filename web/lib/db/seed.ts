@@ -24,8 +24,8 @@ export function defaultConfig(): KioskConfig {
 }
 
 /**
- * Adds every sample district the database does not have yet, with its areas,
- * centres, sites and devices. An empty database gets all of them. Rows that
+ * Adds every sample district, site and device the database does not have yet,
+ * with their areas and centres. An empty database gets all of them. Rows that
  * are already there are left as they are, so stored readings, levels and any
  * later edits are kept.
  *
@@ -39,12 +39,14 @@ export function defaultConfig(): KioskConfig {
 export async function seedSample(): Promise<boolean> {
   const have = new Set((await db().select({ id: districts.id }).from(districts)).map((r) => r.id));
   const fresh = new Set(SAMPLE_DISTRICTS.filter((d) => !have.has(d.id)).map((d) => d.id));
-  if (fresh.size === 0) return false;
 
   const freshAreas = new Set(SAMPLE_AREAS.filter((a) => fresh.has(a.districtId)).map((a) => a.id));
   const freshSites = new Set(SAMPLE_SITES.filter((s) => freshAreas.has(s.areaId)).map((s) => s.id));
   const haveSites = new Set((await db().select({ id: sites.id }).from(sites)).map((r) => r.id));
   const newSites = SAMPLE_SITES.filter((s) => !haveSites.has(s.id));
+  const haveDevices = new Set((await db().select({ id: devices.id }).from(devices)).map((r) => r.id));
+  const newDevices = SAMPLE_DEVICES.filter((d) => !haveDevices.has(d.id));
+  if (fresh.size === 0 && newSites.length === 0 && newDevices.length === 0) return false;
 
   const now = Date.now();
   await db().transaction(async (tx) => {
@@ -65,10 +67,11 @@ export async function seedSample(): Promise<boolean> {
           .where(eq(devices.id, d.id));
       }
     }
-    await tx
-      .insert(devices)
-      .values(SAMPLE_DEVICES.map((d) => ({ ...d, config: defaultConfig(), updatedAt: now })))
-      .onConflictDoNothing();
+    if (newDevices.length > 0) {
+      await tx
+        .insert(devices)
+        .values(newDevices.map((d) => ({ ...d, config: defaultConfig(), updatedAt: now })));
+    }
   });
   return true;
 }

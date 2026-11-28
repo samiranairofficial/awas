@@ -1,10 +1,13 @@
 'use client';
 
-import { useCallback, useEffect, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import type { KioskSnapshot } from '@/lib/flood-state';
 import { FLOOD_STEPS, type Lang, type Level } from '@/lib/flood-data';
 import { kioskUrl, useDeviceId } from './DeviceContext';
+import { DeviceFeed } from './DeviceFeed';
+import { MockFeed } from './MockFeed';
+import { DEFAULT_DEVICE_ID } from '@/lib/constants';
 
 const LEVEL_STYLE: Record<Level, { bg: string; label: Record<Lang, string> }> = {
   SAFE: { bg: '#15803d', label: { ms: 'SELAMAT', en: 'SAFE', zh: '安全', ta: 'பாதுகாப்பு' } },
@@ -34,11 +37,8 @@ async function send(deviceId: string, body: Record<string, unknown>) {
 
 export function KioskPanel({
   compact = false,
-  feed,
 }: {
   compact?: boolean;
-  /** Shown under the level card, at the same width. */
-  feed?: ReactNode;
 }) {
   const deviceId = useDeviceId();
   const [snap, setSnap] = useState<KioskSnapshot | null>(null);
@@ -235,8 +235,21 @@ export function KioskPanel({
           </div>
         </div>
 
-        {/* Device camera: second row, under the level card. */}
-        {feed && <div className="md:col-start-1">{feed}</div>}
+        {/* Device camera: second row, under the level card. Only the first kiosk is a
+            real Mosaico with a camera; every other kiosk shows a simulated picture. */}
+        <div className="md:col-start-1">
+          {deviceId === DEFAULT_DEVICE_ID ? (
+            <DeviceFeed />
+          ) : (
+            <MockFeed
+              deviceId={deviceId}
+              waterCm={snap.waterCm}
+              level={snap.level}
+              watchCm={snap.config.watchCm}
+              evacuateCm={snap.config.evacuateCm}
+            />
+          )}
+        </div>
       </div>
     </section>
   );

@@ -15,7 +15,6 @@ import { LoadingSkeleton } from './LoadingSkeleton';
 import { QuickstartPreCallCard } from './QuickstartPreCallCard';
 import { KioskPanel } from './KioskPanel';
 import { DeviceProvider } from './DeviceContext';
-import { DeviceFeed } from './DeviceFeed';
 import { Header } from './awas/Shell';
 import { DEFAULT_DEVICE_ID } from '@/lib/constants';
 
@@ -218,11 +217,8 @@ export default function LandingPage({
       {/* The same header as every other AWAS screen, so there is always a way to the rest. */}
       <Header title="Kiosk" />
       {/* Live flood/fire status: always visible, before and during the call. */}
-      {/* Only the first kiosk has a real camera: the Mosaico. Its picture sits under the level card. */}
-      <KioskPanel
-        compact={showConversation}
-        feed={deviceId === DEFAULT_DEVICE_ID ? <DeviceFeed /> : undefined}
-      />
+      {/* Every kiosk shows a camera picture under the level card: real on the Mosaico, simulated elsewhere. */}
+      <KioskPanel compact={showConversation} />
       {/* Hero shell: either shows the pre-call CTA or swaps in the live conversation experience. */}
       <div
         className={`flex min-h-0 flex-1 flex-col ${

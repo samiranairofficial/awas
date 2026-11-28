@@ -20,6 +20,8 @@ export interface MapSite {
   name: string;
   lat: number;
   lng: number;
+  /** The area the site is in, so the map can show every site in an area together. */
+  areaId?: string;
   status: Status;
   /** True while an alert at this site waits for an operator. */
   alert: boolean;
@@ -79,11 +81,17 @@ export default function LiveMap({
   sites,
   selectedSiteId,
   onSelectSite,
+  frameAreaId = null,
+  focusTick = 0,
 }: {
   areas: MapArea[];
   sites: MapSite[];
   selectedSiteId: string | null;
   onSelectSite: (siteId: string) => void;
+  /** Show this whole area together with the chosen site, for a warning that covers the area. */
+  frameAreaId?: string | null;
+  /** Goes up each time the operator asks to see the chosen site, so asking twice moves the map again. */
+  focusTick?: number;
 }) {
   const container = useRef<HTMLDivElement>(null);
   const mapRef = useRef<MapLibre | null>(null);
@@ -184,10 +192,20 @@ export default function LiveMap({
   useEffect(() => {
     const map = mapRef.current;
     const site = sites.find((s) => s.id === selectedSiteId);
-    if (map && site) map.flyTo({ center: [site.lng, site.lat], zoom: 14, duration: 800 });
+    if (!map || !site) return;
+    const area = frameAreaId ? areas.find((a) => a.id === frameAreaId) : undefined;
+    if (area) {
+      // The chosen site, the area's centre and every other site in the area,
+      // with room for the area's ring and its label.
+      const bounds = new LngLatBounds().extend([site.lng, site.lat]).extend([area.lng, area.lat]);
+      for (const s of sites) if (s.areaId === area.id) bounds.extend([s.lng, s.lat]);
+      map.fitBounds(bounds, { padding: 110, maxZoom: 14, duration: 800 });
+    } else {
+      map.flyTo({ center: [site.lng, site.lat], zoom: 14, duration: 800 });
+    }
     // Only when the choice changes, not on every data refresh.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selectedSiteId]);
+  }, [selectedSiteId, frameAreaId, focusTick]);
 
   if (failed) {
     return (

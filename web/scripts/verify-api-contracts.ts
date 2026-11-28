@@ -554,7 +554,7 @@ async function verifyDevicesAreSeparate() {
 
   const { GET } = await import('../app/api/devices/route');
   const list = (await (await GET()).json()) as { devices: Json[]; areas: Json[] };
-  assert(list.devices.length === 5, 'GET /api/devices should list the five sample devices');
+  assert(list.devices.length === 6, 'GET /api/devices should list the six sample devices');
   const levels = Object.fromEntries(list.devices.map((d) => [d.id, d.level]));
   assert(
     levels['kiosk-1'] === 'WATCH' && levels['kiosk-3'] === 'EVACUATE' && levels['kiosk-2'] === 'SAFE',
@@ -659,7 +659,12 @@ async function verifyAreasAndSites() {
 
   const { GET: getSites } = await import('../app/api/sites/route');
   const sites = ((await (await getSites()).json()) as { sites: Json[] }).sites;
-  assert(sites.length === 5, 'GET /api/sites should list the five sample sites');
+  assert(sites.length === 6, 'GET /api/sites should list the six sample sites');
+  assert(
+    JSON.stringify(areas.find((a) => a.id === 'mutiara')?.sites) ===
+      JSON.stringify(['pangsapuri-mutiara', 'surau-mutiara']),
+    'GET /api/areas should list both sites in an area that has two',
+  );
   const tower = sites.find((s) => s.id === 'menara-kenanga');
   assert(
     tower?.level === 'EVACUATE' && tower?.type === 'office' && tower?.access === 'private',

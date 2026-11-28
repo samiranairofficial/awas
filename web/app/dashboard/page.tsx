@@ -2,9 +2,10 @@
 
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { BellOff, BellRing, CircleCheck, Eye, PhoneForwarded, ShieldAlert, TriangleAlert, WifiOff } from 'lucide-react';
 import { HandoverSheet } from '@/components/awas/HandoverSheet';
+import { KioskSearch } from '@/components/awas/KioskSearch';
 import { LevelBadge } from '@/components/awas/LevelBadge';
 import type { MapArea, MapSite } from '@/components/awas/LiveMap';
 import { Card, Shell } from '@/components/awas/Shell';
@@ -87,6 +88,8 @@ export default function DashboardPage() {
   const flags = useLive<FlagsReply>('/api/flags', 2000);
   const events = useLive<EventsReply>('/api/events?limit=25', 3000);
   const [selected, setSelected] = useState<string | null>(null);
+  /** The area a flag's "Show on map" last asked for: the map frames it and the list puts its kiosks first. */
+  const [frame, setFrame] = useState<{ areaId: string | null; tick: number }>({ areaId: null, tick: 0 });
   const [busy, setBusy] = useState<string | null>(null);
   /** The flag whose handover sheet is open. */
   const [sheet, setSheet] = useState<string | null>(null);
@@ -146,6 +149,27 @@ export default function DashboardPage() {
     }
   };
 
+  /** Choose a site from the list or the map. The area stays in view while the choice is inside it. */
+  const pick = (siteId: string) => {
+    setSelected(siteId);
+    const areaId = devices.data?.devices.find((d) => d.site.id === siteId)?.site.areaId;
+    setFrame((f) => (f.areaId === null || f.areaId === areaId ? f : { areaId: null, tick: f.tick }));
+  };
+  /** From a flag: choose its site, show its whole area on the map and put the area's kiosks first in the list. */
+  const showOnMap = (siteId: string, areaId: string) => {
+    setSelected(siteId);
+    setFrame((f) => ({ areaId, tick: f.tick + 1 }));
+  };
+  // Once the list has been put in its new order, bring the chosen kiosk's card into view.
+  const scrolledFor = useRef(0);
+  useEffect(() => {
+    if (frame.tick === scrolledFor.current || !selected) return;
+    scrolledFor.current = frame.tick;
+    document
+      .querySelector(`[data-site-card="${CSS.escape(selected)}"]`)
+      ?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  }, [frame.tick, selected]);
+
   const flagBySite = useMemo(() => new Map(open.map((f) => [f.siteId, f])), [open]);
 
   // One dot per site on the map. A site is as bad as its worst kiosk.
@@ -160,6 +184,7 @@ export default function DashboardPage() {
         name: d.site.name,
         lat: d.site.lat,
         lng: d.site.lng,
+        areaId: d.site.areaId,
         status,
         alert: flagBySite.get(d.site.id)?.state === 'UNVERIFIED',
       });
@@ -191,6 +216,11 @@ export default function DashboardPage() {
     [devices.data],
   );
 
+  // After "Show on map", the kiosks in that area come first, under the area's name.
+  const inArea = frame.areaId ? ordered.filter((d) => d.site.areaId === frame.areaId) : [];
+  const listed = inArea.length > 0 ? [...inArea, ...ordered.filter((d) => d.site.areaId !== frame.areaId)] : ordered;
+  const groupHeading = 'flex items-center justify-between gap-2 px-1 pt-1 text-xs font-semibold uppercase tracking-widest';
+
   const allCalm = open.length === 0;
   // The sheet closes by itself if its warning is resolved from somewhere else.
   const sheetFlag = sheet ? warnings.find((f) => f.id === sheet) : undefined;
@@ -203,16 +233,19 @@ export default function DashboardPage() {
             ? `Watching ${devices.data.devices.length} kiosks in ${devices.data.areas.length} areas. Updates every 2 seconds.`
             : 'Connecting…'}
         </p>
-        <button
-          type="button"
-          onClick={sounds.toggle}
-          aria-pressed={sounds.on}
-          className={`${button} border`}
-          style={{ borderColor: LINE, background: sounds.on ? INK : '#fff', color: sounds.on ? '#fff' : INK }}
-        >
-          {sounds.on ? <BellRing className="h-4 w-4" aria-hidden="true" /> : <BellOff className="h-4 w-4" aria-hidden="true" />}
-          {sounds.on ? 'Sound is on' : 'Turn on sound'}
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <KioskSearch devices={ordered} onPick={(d) => pick(d.site.id)} />
+          <button
+            type="button"
+            onClick={sounds.toggle}
+            aria-pressed={sounds.on}
+            className={`${button} border`}
+            style={{ borderColor: LINE, background: sounds.on ? INK : '#fff', color: sounds.on ? '#fff' : INK }}
+          >
+            {sounds.on ? <BellRing className="h-4 w-4" aria-hidden="true" /> : <BellOff className="h-4 w-4" aria-hidden="true" />}
+            {sounds.on ? 'Sound is on' : 'Turn on sound'}
+          </button>
+        </div>
       </div>
 
       {(devices.offline || flags.offline || notice) && (
@@ -245,7 +278,7 @@ export default function DashboardPage() {
                 </p>
               </div>
               <div className="flex flex-wrap gap-2">
-                <button type="button" className={`${button} border border-white/70`} onClick={() => setSelected(f.siteId)}>
+                <button type="button" className={`${button} border border-white/70`} onClick={() => showOnMap(f.siteId, f.areaId)}>
                   <Eye className="h-4 w-4" aria-hidden="true" />
                   Show on map
                 </button>
@@ -279,6 +312,10 @@ export default function DashboardPage() {
               </p>
             </div>
             <div className="flex flex-wrap gap-2">
+              <button type="button" className={`${button} border border-white/70`} onClick={() => showOnMap(f.siteId, f.areaId)}>
+                <Eye className="h-4 w-4" aria-hidden="true" />
+                Show on map
+              </button>
               {f.dispatchedAt ? (
                 <>
                   <button type="button" className={`${button} border border-white/70`} onClick={() => setSheet(f.id)}>
@@ -320,7 +357,7 @@ export default function DashboardPage() {
               </p>
             </div>
             <div className="flex flex-wrap gap-2">
-              <button type="button" className={`${button} border bg-white`} style={{ borderColor: LINE }} onClick={() => setSelected(f.siteId)}>
+              <button type="button" className={`${button} border bg-white`} style={{ borderColor: LINE }} onClick={() => showOnMap(f.siteId, f.areaId)}>
                 Show on map
               </button>
               <button type="button" disabled={busy === f.id} className={`${button} border bg-white`} style={{ borderColor: LINE }} onClick={() => act(f, 'dismiss')}>
@@ -343,7 +380,7 @@ export default function DashboardPage() {
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_22rem]">
         <section aria-label="Map" className="h-[26rem] overflow-hidden rounded-[18px] border bg-white lg:h-[34rem]" style={{ borderColor: LINE }}>
-          <LiveMap areas={areas} sites={sites} selectedSiteId={selected} onSelectSite={setSelected} />
+          <LiveMap areas={areas} sites={sites} selectedSiteId={selected} onSelectSite={pick} frameAreaId={frame.areaId} focusTick={frame.tick} />
         </section>
 
         <Card title="Kiosks, most urgent first" className="self-start">
@@ -351,12 +388,32 @@ export default function DashboardPage() {
             <p className="text-sm" style={{ color: MUTED }}>{devices.loading ? 'Loading kiosks…' : 'The server is not answering.'}</p>
           ) : (
             <ul className="flex flex-col gap-2">
-              {ordered.map((d) => {
+              {inArea.length > 0 && (
+                <li className={groupHeading} style={{ color: INK }}>
+                  <span>
+                    In {inArea[0].site.areaName} · {inArea.length} {inArea.length === 1 ? 'kiosk' : 'kiosks'}
+                  </span>
+                  <button
+                    type="button"
+                    className="font-semibold normal-case tracking-normal underline"
+                    onClick={() => setFrame((f) => ({ areaId: null, tick: f.tick }))}
+                  >
+                    Show all
+                  </button>
+                </li>
+              )}
+              {listed.map((d, i) => {
                 const status = statusOf(d.hazard, d.level);
                 const isSelected = selected === d.site.id;
                 const flag = flagBySite.get(d.site.id);
                 return (
-                  <li key={d.id}>
+                  <Fragment key={d.id}>
+                  {inArea.length > 0 && i === inArea.length && (
+                    <li className={`${groupHeading} mt-2`} style={{ color: MUTED }}>
+                      Other kiosks
+                    </li>
+                  )}
+                  <li data-site-card={d.site.id}>
                     <div
                       className="rounded-xl border p-3"
                       style={{
@@ -368,7 +425,7 @@ export default function DashboardPage() {
                         boxShadow: isSelected ? `inset 0 0 0 1px ${INK}` : 'none',
                       }}
                     >
-                      <button type="button" onClick={() => setSelected(d.site.id)} aria-pressed={isSelected} className="flex w-full items-start justify-between gap-2 text-left">
+                      <button type="button" onClick={() => pick(d.site.id)} aria-pressed={isSelected} className="flex w-full items-start justify-between gap-2 text-left">
                         <span className="min-w-0">
                           <span className="block text-sm font-semibold leading-snug">{d.site.name}</span>
                           <span className="block text-xs" style={{ color: MUTED }}>
@@ -392,6 +449,7 @@ export default function DashboardPage() {
                       </p>
                     </div>
                   </li>
+                  </Fragment>
                 );
               })}
             </ul>

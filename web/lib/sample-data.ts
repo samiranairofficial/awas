@@ -199,6 +199,43 @@ export const SAMPLE_SITES: SampleSite[] = [
     ],
   },
   {
+    // A second site in Taman Mutiara, so one area has more than one kiosk.
+    id: 'surau-mutiara',
+    areaId: 'mutiara',
+    name: 'Surau Taman Mutiara',
+    type: 'taman',
+    access: 'public',
+    lat: 3.0346,
+    lng: 101.5361,
+    contactName: 'Encik Rahim (surau committee, sample)',
+    contactPhone: '012-000 0005 (sample)',
+    plan: {
+      fire: {
+        building: 'Surau Taman Mutiara (1 floor)',
+        exits: 'The main door faces the road. The side door opens onto the car park.',
+        assembly: 'The playground across the road from the surau',
+        warden: 'Encik Rahim (surau committee, sample)',
+        steps: GENERIC_FIRE_STEPS,
+        stepsMs: FIRE_STEPS_MS,
+      },
+      avoidRoads: ['Jalan Mutiara 2 river bridge when the river is high'],
+    },
+    centres: [
+      {
+        centreId: 'dewan-mutiara',
+        distanceKm: 0.2,
+        route: 'Left out of the surau gate on Jalan Mutiara 2, hall is on the left before the bridge',
+        via: ['mutiara'],
+      },
+      {
+        centreId: 'smk-bukit-permai',
+        distanceKm: 1.8,
+        route: 'Right out of the surau gate, Jalan Mutiara 1, uphill on Jalan Bukit Permai 1',
+        via: ['bukit-indah'],
+      },
+    ],
+  },
+  {
     id: 'menara-kenanga',
     areaId: 'kenanga-bandar',
     name: 'Menara Kenanga',
@@ -325,4 +362,5 @@ export const SAMPLE_DEVICES = [
   { id: 'kiosk-3', siteId: 'menara-kenanga', name: 'Menara Kenanga lobby kiosk' },
   { id: 'kiosk-4', siteId: 'stesen-kenanga', name: 'Stesen Kenanga concourse kiosk' },
   { id: 'kiosk-5', siteId: 'dewan-seri-aman', name: 'Dewan Seri Aman kiosk' },
+  { id: 'kiosk-6', siteId: 'surau-mutiara', name: 'Surau Taman Mutiara kiosk' },
 ];
