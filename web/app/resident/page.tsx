@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Barlow, Barlow_Condensed } from 'next/font/google';
 import { kioskUrl, useDeviceParam } from '@/components/DeviceContext';
+import { Header } from '@/components/awas/Shell';
 import type { HistoryItem, KioskSnapshot } from '@/lib/flood-state';
 import {
   BRAND,
@@ -289,6 +290,8 @@ export default function ResidentPage() {
   const needsSetup = editing || !profile.done;
 
   return (
+    <>
+    <Header title="Resident app" />
     <main className={`${body.className} min-h-dvh w-full overflow-x-hidden px-4 pb-10 pt-4`} style={{ background: PAPER, color: INK }}>
       <div className="mx-auto flex w-full max-w-md min-w-0 flex-col gap-4">
         {/* Header */}
@@ -551,5 +554,6 @@ export default function ResidentPage() {
         )}
       </div>
     </main>
+    </>
   );
 }
