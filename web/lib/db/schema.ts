@@ -3,7 +3,7 @@
 
 import { index, integer, primaryKey, real, sqliteTable, text } from 'drizzle-orm/sqlite-core';
 import type { Hazard, Lang, Level } from '../flood-data';
-import type { KioskConfig, SiteAccess, SitePlan, SiteType } from '../types';
+import type { FlagReason, FlagState, KioskConfig, SiteAccess, SitePlan, SiteType } from '../types';
 
 export const districts = sqliteTable('districts', {
   id: text('id').primaryKey(),
@@ -133,4 +133,30 @@ export const notes = sqliteTable(
     urgent: integer('urgent', { mode: 'boolean' }).notNull().default(false),
   },
   (t) => [index('notes_device_t').on(t.deviceId, t.t)],
+);
+
+/**
+ * Something the dashboard is keeping an eye on at a site: a caution raised by
+ * itself at WATCH, an alert waiting for an operator, or a verified warning.
+ */
+export const flags = sqliteTable(
+  'flags',
+  {
+    id: text('id').primaryKey(),
+    siteId: text('site_id')
+      .notNull()
+      .references(() => sites.id),
+    areaId: text('area_id')
+      .notNull()
+      .references(() => areas.id),
+    deviceId: text('device_id')
+      .notNull()
+      .references(() => devices.id),
+    hazard: text('hazard').$type<Hazard>().notNull(),
+    reason: text('reason').$type<FlagReason>().notNull(),
+    state: text('state').$type<FlagState>().notNull(),
+    openedAt: integer('opened_at').notNull(),
+    updatedAt: integer('updated_at').notNull(),
+  },
+  (t) => [index('flags_state').on(t.state)],
 );

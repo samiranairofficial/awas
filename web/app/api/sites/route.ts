@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { ready } from '@/lib/flood-state';
+import { readyFlags as ready } from '@/lib/flags';
 import { siteSummaries } from '@/lib/site-views';
 
 export const dynamic = 'force-dynamic';

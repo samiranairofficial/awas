@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { Camera, PhoneCall, SlidersHorizontal, Smartphone } from 'lucide-react';
+import { Camera, Map as MapIcon, PhoneCall, SlidersHorizontal, Smartphone } from 'lucide-react';
 import { DeviceBoard } from '@/components/awas/DeviceBoard';
 import { Shell } from '@/components/awas/Shell';
 import { display, LINE, MUTED, TEAL } from '@/components/awas/theme';
@@ -12,6 +12,12 @@ export const metadata: Metadata = {
 };
 
 const DOORS = [
+  {
+    href: '/dashboard',
+    icon: MapIcon,
+    title: 'Operator dashboard',
+    text: 'Live map of every kiosk and area. Cautions flag themselves; alerts wait to be verified.',
+  },
   {
     href: '/resident',
     icon: Smartphone,
@@ -66,7 +72,7 @@ export default function Home() {
         <h2 id="screens-heading" className={`${display.className} mb-3 text-xs font-semibold uppercase tracking-[0.2em]`} style={{ color: MUTED }}>
           Other screens
         </h2>
-        <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
           {DOORS.map((door) => (
             <li key={door.href}>
               <Link
@@ -81,9 +87,6 @@ export default function Home() {
             </li>
           ))}
         </ul>
-        <p className="mt-4 text-sm" style={{ color: MUTED }}>
-          The operator dashboard is the next phase and will appear here when it is built.
-        </p>
       </section>
     </Shell>
   );

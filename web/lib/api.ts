@@ -1,7 +1,8 @@
 // Small helpers shared by the route handlers.
 
 import { NextResponse } from 'next/server';
-import { DEFAULT_DEVICE_ID, hasDevice, ready } from './flood-state';
+import { readyFlags } from './flags';
+import { DEFAULT_DEVICE_ID, hasDevice } from './flood-state';
 
 export function bad(error: string, status = 400) {
   return NextResponse.json({ error }, { status });
@@ -19,7 +20,7 @@ export async function resolveDevice(
   request: Request,
   body?: unknown,
 ): Promise<{ deviceId: string } | { response: NextResponse }> {
-  await ready();
+  await readyFlags();
   const fromUrl = new URL(request.url).searchParams.get('device');
   const fields = body && typeof body === 'object' ? (body as Record<string, unknown>) : {};
   const fromBody = [fields.device_id, fields.device].find(

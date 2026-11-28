@@ -23,6 +23,7 @@ The database is a file at `data/awas.db`. It is created and filled with the samp
 | Address | What it is |
 |---|---|
 | `/` | Entry page: every kiosk with its level, and a way into each screen |
+| `/dashboard` | Operator dashboard: live map of every kiosk and area, flags at the top (caution, alert, warning), kiosk list by urgency, and the record |
 | `/kiosk/[device]` | The screen beside one device: level, steps, where to go, voice agent. `/kiosk` opens the first kiosk |
 | `/simulator` | Test tool. Sends readings and fire reports for any kiosk with no hardware |
 | `/contact?device=` | Site contact phone: rings at EVACUATE, fire or a help press, and joins the call |
@@ -46,6 +47,9 @@ Every route that takes a device accepts `?device=<id>`. Without it, the request 
 | `GET /api/areas` | Every area: `id`, `name`, `districtId`, `districtName`, `lat`, `lng`, `level`, `hazard`, `sites` |
 | `GET /api/sites` | Every site: `id`, `name`, `type`, `access`, `areaId`, `areaName`, `districtId`, `districtName`, `lat`, `lng`, `hazard`, `level`, `devices` |
 | `GET /api/sites/[id]` | One site: `site` (with `contact`), `plan` (`flood.steps` per level in `en` and `ms`, `fire` with `building`, `exits`, `assembly`, `warden`, `steps` in `en` and `ms`, `avoidRoads`, `emergencyNumbers`), `centres` (nearest first, each with `reachable`), `nearestCentreId`, `devices` |
+| `GET /api/flags` | Open flags, most urgent first (`flags`), and the last few closed (`closed`) |
+| `POST /api/flags/[id]` | An operator's decision: `{action: "verify" \| "dismiss" \| "clear"}` |
+| `GET /api/events` | The record across every kiosk, newest first (`?limit=30`, up to 200) |
 | `POST /api/invite-agent` | Starts the voice agent for one kiosk. Takes `device_id` |
 | `POST /api/stop-conversation` | Stops it |
 | `GET /api/generate-agora-token` | RTC and RTM token |
@@ -56,6 +60,7 @@ An unknown device or site returns 404. `POST /api/level` drops a field with a ba
 
 - **Levels:** `SAFE`, `WATCH`, `EVACUATE`. A level changes only after three readings in a row agree.
 - **Areas:** an area is as bad as its worst kiosk. A level can also be set by hand for an area.
+- **Flags:** a kiosk reaching WATCH raises a caution by itself, which clears itself when the water drops. EVACUATE, a fire report or a help press raises an alert that waits for an operator. Verifying it puts the whole area under warning (`warning` on `GET /api/areas`), and every kiosk in the area speaks. One open flag per site.
 - **Routes:** each site lists its evacuation centres, nearest first. A centre is skipped while its route crosses an area at EVACUATE, so a flood at one kiosk can reroute another.
 - **Site plans:** fire exits, assembly point and steps come from each site's own plan. The agent's prompt is built from that plan and nothing else.
 - **Storage:** every reading, level change, hazard change, reroute, help request and note is stored. Live state is kept in memory and restored from the database on start.
@@ -71,6 +76,8 @@ An unknown device or site returns 404. `POST /api/level` drops a field with a ba
 | `lib/flood-data.ts` | Steps and spoken warnings in four languages |
 | `lib/db/schema.ts`, `lib/db/client.ts`, `lib/db/seed.ts` | Tables, connection, sample data seeding |
 | `drizzle/` | Database migrations, applied on start |
+| `lib/flags.ts` | Flag rules and the operator's verify, dismiss and clear |
+| `components/awas/LiveMap.tsx`, `app/dashboard/page.tsx` | The live map (MapLibre with OpenStreetMap tiles, no key) and the dashboard. `public/maplibre-gl-worker.mjs` is a copy of the library's worker: copy it again after upgrading `maplibre-gl` |
 | `components/awas/` | The shared AWAS look: type, colours, level badge, page frame |
 | `app/simulator/page.tsx` | The simulator |
 

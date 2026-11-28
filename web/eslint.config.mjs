@@ -3,6 +3,8 @@ import tseslint from 'typescript-eslint';
 
 /** @type {import('eslint').Linter.Config[]} */
 const config = [
+  // A built copy of the map library's worker, not our code.
+  { ignores: ['public/maplibre-gl-worker.mjs'] },
   ...coreWebVitals,
   {
     plugins: {

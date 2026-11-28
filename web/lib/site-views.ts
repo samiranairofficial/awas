@@ -8,6 +8,7 @@ import {
   type Hazard,
   type Level,
 } from './flood-data';
+import { warnedAreas } from './flags';
 import { areaLevel, nearestCentre, summaries } from './flood-state';
 import {
   allAreas,
@@ -43,6 +44,7 @@ export function siteSummaries() {
 
 export function areaSummaries() {
   const sites = siteSummaries();
+  const warned = warnedAreas();
   return allAreas().map((a) => {
     const inArea = sites.filter((s) => s.areaId === a.id);
     return {
@@ -55,6 +57,8 @@ export function areaSummaries() {
       level: areaLevel(a.id),
       hazard: (inArea.some((s) => s.hazard === 'fire') ? 'fire' : 'flood') as Hazard,
       sites: inArea.map((s) => s.id),
+      // Set while an operator-verified warning covers this area. Null otherwise.
+      warning: warned.has(a.id) ? { hazard: warned.get(a.id) as Hazard } : null,
     };
   });
 }

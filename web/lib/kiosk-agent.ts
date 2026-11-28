@@ -141,6 +141,11 @@ async function say(deviceId: string, text: string, interrupt: boolean) {
   }
 }
 
+/** Makes one kiosk's agent say something now. Does nothing if no agent is running there. */
+export function announce(deviceId: string, text: string, interrupt: boolean) {
+  return say(deviceId, text, interrupt);
+}
+
 const RANK = { SAFE: 0, WATCH: 1, EVACUATE: 2 } as const;
 
 /** Second language for warnings, so a mixed crowd hears both BM and English. */
