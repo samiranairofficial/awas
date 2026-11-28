@@ -28,11 +28,11 @@ Status: **To agree** in citizen app stage C0. This is a suggestion, not a decisi
 
 | # | The app needs | Route on the backend | Web phase | Status |
 |---|---|---|---|---|
-| 1 | Areas and sites with their current level | `GET /api/areas`, `GET /api/sites` | 1 | **Draft**. Built on `feat/web-foundation` |
+| 1 | Areas and sites with their current level | `GET /api/areas`, `GET /api/sites` | 1 | **Live** |
 | 2 | Live updates, so status changes without refreshing | `GET /api/stream` (Server-Sent Events) | 2 | In words |
-| 3 | A site's plan: what to do and where to go, per hazard and language | `GET /api/sites/[id]` | 1 | **Draft**. Built on `feat/web-foundation`. English and BM for now |
+| 3 | A site's plan: what to do and where to go, per hazard and language | `GET /api/sites/[id]` | 1 | **Live**. English and BM for now |
 | 4 | Send a report, with or without an account | `POST /api/reports` | 3 | In words |
-| 5 | Warnings for a followed area when an operator verifies an incident | Comes through the live updates in piece 2 | 3 | In words |
+| 5 | Warnings for a followed area when an operator verifies an incident | For now the `warning` field on `GET /api/areas`. Later through the live updates in piece 2 | 3 | **Draft**. Built on `feat/web-dashboard` |
 | 6 | Sign up and sign in with email and password, citizen role | Routes from the sign-in library | 6 | In words |
 | 7 | Follow and unfollow an area, own or a family member's | Not named yet | 6 | To agree |
 | 8 | Ask for access to a private site's feed, and see whether it was approved | Not named yet | 6 | To agree |
@@ -59,7 +59,7 @@ In every reply, `level` is `SAFE`, `WATCH` or `EVACUATE`, and `hazard` is `flood
 
 ### Piece 1: `GET /api/areas`
 
-No parameters. An area is as bad as its worst kiosk.
+No parameters. An area is as bad as its worst kiosk. `warning` is `null`, or `{ "hazard": "flood" | "fire" }` while an operator-verified warning covers the area. This is the first form of piece 5: until live updates exist, read it by asking again every few seconds. (`warning` is on branch `feat/web-dashboard`.)
 
 ```json
 {
@@ -73,7 +73,8 @@ No parameters. An area is as bad as its worst kiosk.
       "lng": 101.5365,
       "level": "WATCH",
       "hazard": "flood",
-      "sites": ["dewan-seri-aman"]
+      "sites": ["dewan-seri-aman"],
+      "warning": null
     }
   ],
   "sampleData": true

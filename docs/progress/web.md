@@ -4,17 +4,17 @@ Last updated: 2026-11-28. The plan is in [../SPEC.md](../SPEC.md). What the citi
 
 **Only the web and backend side edits this sheet.** The citizen app side reads it.
 
-**Now:** phase 1, foundation, is built and checked on branch `feat/web-foundation`. It is committed on Ashvinitha's laptop and not yet published to GitHub or merged.
-**Next:** publish the branch and open its pull request, then plan phase 2, the operator dashboard.
+**Now:** phase 1 is on `main` (pull request 2). The map and warning slice of phases 2 and 3 is built and checked on branch `feat/web-dashboard`, committed on Ashvinitha's laptop, not yet published.
+**Next:** publish `feat/web-dashboard` and open its pull request. Then the rest of phases 2 and 3: citizen reports, dispatch handover, district views, the BM switch and live push.
 
 ## Phases
 
 | # | Phase | Status |
 |---|---|---|
 | 0 | Spec and progress sheets | Done |
-| 1 | Foundation | Done on `feat/web-foundation`, not merged yet |
-| 2 | Operator dashboard | Not started |
-| 3 | Incidents | Not started |
+| 1 | Foundation | Done, on `main` |
+| 2 | Operator dashboard | Map, kiosk list and record built on `feat/web-dashboard`. Rest not started |
+| 3 | Incidents | Flags, verify and area warning built on `feat/web-dashboard`. Rest not started |
 | 4 | Live feed and operator call | Not started |
 | 5 | Talking device | Not started |
 | 6 | Accounts and site management | Not started |
@@ -26,6 +26,9 @@ Last updated: 2026-11-28. The plan is in [../SPEC.md](../SPEC.md). What the citi
 
 Newest first. Write here anything the citizen app side needs to know or do: a route that went live, a field that changed, a contract change, a change to the look or to the sample data.
 
+- 2026-11-28: **Area warnings are built** on branch `feat/web-dashboard`. `GET /api/areas` now has `warning` on every area: `null`, or `{ "hazard": "flood" | "fire" }` while an operator-verified warning covers it. Show it as the warning for people who follow that area. Ask again every few seconds for now; live push comes later. It is "Draft" in the contract (piece 5) until the branch is on `main`.
+- 2026-11-28: **Pieces 1 and 3 are Live.** Phase 1 is on `main`, so `GET /api/areas`, `GET /api/sites` and `GET /api/sites/[id]` can be used for real.
+- 2026-11-28: **A question for you:** `resident-app` gained `POST /api/frame` for the device camera. Will the device send frames to the main backend? If so, tell me the request and reply and I will add the route in `web/`.
 - 2026-11-28: **Areas, sites and site plans are built** on branch `feat/web-foundation` (contract pieces 1 and 3, now "Draft" with exact fields in [../CONTRACT.md](../CONTRACT.md)): `GET /api/areas`, `GET /api/sites`, `GET /api/sites/[id]`. They become "Live" when the branch reaches `main`. Steps come in English and BM for now. Tell me if you need Mandarin and Tamil steps sooner than the plan editor in phase 6.
 - 2026-11-28: **The backend now serves many kiosks.** Every kiosk route takes `?device=<id>`. Without it the request is for `kiosk-1`, the real Mosaico, so the firmware and your current calls to `/api/kiosk` and `/api/level` behave as before. The four sample kiosks are `kiosk-1` to `kiosk-4`. The reply of `GET /api/kiosk` keeps every field the prototype had and adds `deviceId`, `deviceName`, `site`, `fire`, `contact`, `avoidRoads`, `centres` and `lastSeenAt`.
 - 2026-11-28: **Sample data grew.** Two districts (Petaling, Klang), eight areas, four sites. The four tamans from the prototype keep their ids (`seri-aman`, `mutiara`, `sungai-jernih`, `bukit-indah`). The list is in `web/lib/sample-data.ts`.
@@ -59,15 +62,15 @@ Newest first. Write here anything the citizen app side needs to know or do: a ro
 - [x] Contract checks for the new and changed routes
 - [x] `pnpm run lint`, `typecheck`, `verify:api`, `build` pass
 - [x] Tried in the browser: kiosk still works, simulator readings are stored, a restart keeps the data
-- [ ] Branch published to GitHub and pull request opened (Ashvinitha, with GitHub Desktop)
+- [x] Branch published to GitHub and pull request opened (Ashvinitha, with GitHub Desktop). Merged as pull request 2
 
 ## Phase 2: operator dashboard
 
-- [ ] `/dashboard` layout: map first, incident queue down the side, device list, event log
-- [ ] Map with areas, sites and devices coloured and labelled by level
+- [x] `/dashboard` layout: map first, flags at the top, device list, event log
+- [x] Map with areas, sites and devices coloured and labelled by level. Markers still show if the map tiles cannot load
 - [ ] Device panel: level, water height, trend chart, last seen, site plan
 - [ ] Live push (`GET /api/stream`), no refresh needed
-- [ ] Offline devices shown with last seen time
+- [x] Offline devices shown with last seen time
 - [ ] Central and district views
 - [ ] English and BM switch
 - [ ] Loading, empty, error and offline states
@@ -75,13 +78,16 @@ Newest first. Write here anything the citizen app side needs to know or do: a ro
 
 ## Phase 3: incidents
 
-- [ ] Incident tables and status flow
-- [ ] Device alarms (EVACUATE, help button) open an unverified incident
+- [x] Flag table and status flow: caution, unverified, warning, dismissed, cleared. One open flag per site
+- [x] WATCH flags a caution by itself, and it clears itself when the water drops (asked for by Ashvinitha on 2026-11-28)
+- [x] Device alarms (EVACUATE, help button, fire report) open an unverified alert
+- [x] Operator actions: verify, dismiss, clear, each written to the record
+- [x] Sound for a new caution or alert, turned on by the operator
 - [ ] Fire reports from the kiosk button, from voice, and from `POST /api/alarm`
 - [ ] `POST /api/reports`, with and without an account, marked by trust
 - [ ] Repeat reports for one place join the same incident
 - [ ] Incident panel with the actions verify, dismiss, widen or cancel warning, hand to dispatch, resolve
-- [ ] Verifying warns every kiosk in the area
+- [x] Verifying warns every kiosk in the area, and the area carries `warning` for the citizen app
 - [ ] Handover sheet for dispatch
 - [ ] Rescue list of urgent cases
 - [ ] Timeline, sound alert, site contact informed
@@ -121,8 +127,8 @@ Newest first. Write here anything the citizen app side needs to know or do: a ro
 The backend pieces the citizen app needs. Each is ticked when it is marked "Live" in [../CONTRACT.md](../CONTRACT.md).
 
 - [ ] Agree with Samira how the two apps connect, and set the backend up for it (with phase 1)
-- [ ] Areas and sites with their levels, readable by the citizen app (phase 1). Built, "Draft" in the contract until the branch is on `main`
-- [ ] Site plans readable by the citizen app (phase 1). Built, "Draft" in the contract until the branch is on `main`
+- [x] Areas and sites with their levels, readable by the citizen app (phase 1). Live
+- [x] Site plans readable by the citizen app (phase 1). Live
 - [ ] Live updates reachable from the citizen app (phase 2)
 - [ ] Reports from the citizen app open or join an incident (phase 3)
 - [ ] Verifying an incident reaches followers in the citizen app (phase 3)
@@ -150,7 +156,7 @@ The backend pieces the citizen app needs. Each is ticked when it is marked "Live
 
 ## Blocked or waiting
 
-- `feat/web-foundation` needs publishing with GitHub Desktop, since the `git` command on this laptop is not signed in to GitHub.
+- `feat/web-dashboard` needs publishing with GitHub Desktop, since the `git` command on this laptop is not signed in to GitHub.
 - How the two apps connect, and which port each uses, is still to agree with Samira (contract, "How the two apps connect").
 
 ## Not verified yet
@@ -162,6 +168,7 @@ The backend pieces the citizen app needs. Each is ticked when it is marked "Live
 
 ## Log
 
+- 2026-11-28 14:05: Map and warning slice built on `feat/web-dashboard`, picked ahead of the rest of phases 2 and 3 because time is short. Added flags (caution by itself at WATCH, alert for an operator at EVACUATE, fire or help, warning once verified), the operator dashboard with a live map, the record route, and `warning` on areas. 20 contract checks, lint, type check and build pass. Tried in the browser: a caution, a flood alert and a fire alert appeared by themselves, and verifying put the area into warning on the map. Not tried: kiosks speaking the warning through a live agent (covered by a contract check with a stand-in agent).
 - 2026-11-28 13:40: Merged `main` (with the shared plan, pull request 1, and Samira's camera water-level path) into `feat/web-foundation`. No conflicts, route checks still pass. The old sheets in the `lentils` folder are now pointers to `docs/`. Seen in that merge: `resident-app` gained `POST /api/frame`, a camera path for the device. If the device will send frames to this backend, it needs adding here; to ask Samira.
 - 2026-11-28 13:25: Phase 1 built on `feat/web-foundation`. `web/` now stores every reading and event in a SQLite file, serves four sample kiosks from one backend with separate state and a separate voice agent each, restores everything after a restart, and reroutes a kiosk when a flood at another kiosk cuts its route. Added the entry page, `/kiosk/[device]`, the simulator, and the area and site routes. The agent's prompt is already built from each site's own plan (part of phase 5, done early because the per-device change needed it). 19 contract checks pass, and lint, type check and production build pass. GitHub Desktop stashed the uncommitted work once when the branch was switched; it was restored in full, and work is now committed as it goes.
 - 2026-11-28 13:10: Work split with Samira. The citizen app (was phase 7) is now her workstream, built in `resident-app/` as its own app that uses this backend (SPEC decision 22). The spec and this sheet moved from the `lentils` folder on Ashvinitha's laptop into `docs/` in the team repo. Added the citizen app's sheet, the contract between the two apps, the shared rules in the root `AGENTS.md`, and `scripts/team-status.sh`.
