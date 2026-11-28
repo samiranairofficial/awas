@@ -37,6 +37,20 @@ export interface KioskConfig {
   evacuateCm: number;
   /** Light reading below this counts as dark (power cut). */
   darkBelow: number;
+  /** Camera frames: calibration rows (-1 = unset), full height in cm, water threshold. */
+  frameEmptyY: number;
+  frameFullY: number;
+  frameFullCm: number;
+  frameThreshold: number;
+}
+
+export interface LastFrame {
+  jpeg: Buffer;
+  width: number;
+  height: number;
+  lineY: number | null;
+  cm: number | null;
+  t: number;
 }
 
 export type KioskEvent =
@@ -73,7 +87,14 @@ interface KioskState {
   updatedAt: number;
 }
 
-const g = globalThis as unknown as { __kiosk?: KioskState };
+const g = globalThis as unknown as { __kiosk?: KioskState; __kioskFrame?: LastFrame | null };
+
+export function setLastFrame(f: LastFrame | null) {
+  g.__kioskFrame = f;
+}
+export function lastFrame(): LastFrame | null {
+  return g.__kioskFrame ?? null;
+}
 
 function fresh(): KioskState {
   return {
@@ -82,6 +103,10 @@ function fresh(): KioskState {
       watchCm: Number(process.env.FLOOD_WATCH_CM ?? 6),
       evacuateCm: Number(process.env.FLOOD_EVACUATE_CM ?? 12),
       darkBelow: Number(process.env.FLOOD_DARK_BELOW ?? 10),
+      frameEmptyY: -1,
+      frameFullY: -1,
+      frameFullCm: 15,
+      frameThreshold: 70,
     },
     hazard: 'flood',
     level: 'SAFE',
@@ -110,6 +135,10 @@ function fresh(): KioskState {
 
 export function state(): KioskState {
   if (!g.__kiosk) g.__kiosk = fresh();
+  const c = g.__kiosk.config as Partial<KioskConfig>;
+  if (c.frameEmptyY === undefined) {
+    Object.assign(g.__kiosk.config, { frameEmptyY: -1, frameFullY: -1, frameFullCm: 15, frameThreshold: 70 });
+  }
   return g.__kiosk;
 }
 
@@ -398,6 +427,7 @@ export function snapshot() {
     history: s.history ?? [],
     callRequestedAt: s.callRequestedAt,
     deviceOnline: Date.now() - s.lastDeviceAt < 10_000,
+    cameraOnline: (() => { const f = lastFrame(); return !!f && Date.now() - f.t < 10_000; })(),
     channel: s.channel,
     updatedAt: s.updatedAt,
   };

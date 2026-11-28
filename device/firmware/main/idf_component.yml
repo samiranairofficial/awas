@@ -13,3 +13,5 @@ dependencies:
     path: ../../../../mosaico-BotStation/third_party/esp-mosaico-bsp/components/mosaico_module_tof
   mosaico_module_interact:
     path: ../../../../mosaico-BotStation/third_party/esp-mosaico-bsp/components/mosaico_module_interact
+  mosaico_module_camera:
+    path: ../../../../mosaico-BotStation/third_party/esp-mosaico-bsp/components/mosaico_module_camera
