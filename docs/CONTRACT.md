@@ -28,9 +28,9 @@ Status: **To agree** in citizen app stage C0. This is a suggestion, not a decisi
 
 | # | The app needs | Route on the backend | Web phase | Status |
 |---|---|---|---|---|
-| 1 | Areas and sites with their current level | Area and site routes, to be named in phase 1 | 1 | In words |
+| 1 | Areas and sites with their current level | `GET /api/areas`, `GET /api/sites` | 1 | **Draft**. Built on `feat/web-foundation` |
 | 2 | Live updates, so status changes without refreshing | `GET /api/stream` (Server-Sent Events) | 2 | In words |
-| 3 | A site's plan: what to do and where to go, per hazard and language | `GET /api/sites/[id]` | 1 | In words |
+| 3 | A site's plan: what to do and where to go, per hazard and language | `GET /api/sites/[id]` | 1 | **Draft**. Built on `feat/web-foundation`. English and BM for now |
 | 4 | Send a report, with or without an account | `POST /api/reports` | 3 | In words |
 | 5 | Warnings for a followed area when an operator verifies an incident | Comes through the live updates in piece 2 | 3 | In words |
 | 6 | Sign up and sign in with email and password, citizen role | Routes from the sign-in library | 6 | In words |
@@ -53,4 +53,135 @@ These come from [SPEC.md](SPEC.md) sections 5 and 8 and do not change without bo
 
 ## Exact fields
 
-None are written yet. Each piece gets its request and reply here, with an example, when it moves to "Draft".
+Each piece gets its request and reply here, with an example, when it moves to "Draft". Pieces not listed have no fields written yet.
+
+In every reply, `level` is `SAFE`, `WATCH` or `EVACUATE`, and `hazard` is `flood` or `fire`. Fire outranks the flood level: when `hazard` is `fire`, show fire. `sampleData: true` means the places are sample data and the screen must say so.
+
+### Piece 1: `GET /api/areas`
+
+No parameters. An area is as bad as its worst kiosk.
+
+```json
+{
+  "areas": [
+    {
+      "id": "seri-aman",
+      "name": "Taman Seri Aman",
+      "districtId": "petaling",
+      "districtName": "Petaling",
+      "lat": 3.0245,
+      "lng": 101.5365,
+      "level": "WATCH",
+      "hazard": "flood",
+      "sites": ["dewan-seri-aman"]
+    }
+  ],
+  "sampleData": true
+}
+```
+
+### Piece 1: `GET /api/sites`
+
+No parameters. `type` is `taman`, `apartment`, `office` or `station`. `access` is `public` or `private`.
+
+```json
+{
+  "sites": [
+    {
+      "id": "dewan-seri-aman",
+      "name": "Dewan Komuniti Taman Seri Aman",
+      "type": "taman",
+      "access": "public",
+      "areaId": "seri-aman",
+      "areaName": "Taman Seri Aman",
+      "districtId": "petaling",
+      "districtName": "Petaling",
+      "lat": 3.0245,
+      "lng": 101.5365,
+      "hazard": "flood",
+      "level": "WATCH",
+      "devices": ["kiosk-1"]
+    }
+  ],
+  "sampleData": true
+}
+```
+
+### Piece 3: `GET /api/sites/[id]`
+
+An unknown id returns `404` with `{ "error": "Unknown site: <id>" }`.
+
+- `plan.flood.steps` has one list per level, in `en` and `ms`.
+- `plan.fire.steps` is in `en` and `ms`. `assembly` is the assembly point (kawasan berkumpul).
+- `centres` is nearest first. `reachable` is false while the route crosses an area at `EVACUATE`. `nearestCentreId` is the first reachable one, or `null` when every route is cut, in which case tell people to go to the highest floor and call 999.
+- `devices` has one entry per kiosk at the site, with `waterCm`, `risePerMin`, `etaMin` (minutes to EVACUATE at the current rate, or `null`), `online` and `lastSeenAt`.
+
+```json
+{
+  "site": {
+    "id": "stesen-kenanga",
+    "name": "Stesen Komuter Kenanga",
+    "type": "station",
+    "access": "public",
+    "areaId": "kenanga-stesen",
+    "areaName": "Kawasan Stesen Kenanga",
+    "districtId": "klang",
+    "districtName": "Klang",
+    "lat": 3.0432,
+    "lng": 101.4498,
+    "hazard": "flood",
+    "level": "SAFE",
+    "contact": { "name": "Puan Siti (station master, sample)", "phone": "012-000 0003 (sample)" }
+  },
+  "plan": {
+    "flood": {
+      "steps": {
+        "SAFE": { "en": ["No action needed now."], "ms": ["Tiada tindakan diperlukan sekarang."] },
+        "WATCH": { "en": ["Pack your emergency bag now."], "ms": ["Kemas beg kecemasan anda sekarang."] },
+        "EVACUATE": { "en": ["Leave now for the evacuation centre."], "ms": ["Berpindah sekarang ke pusat pemindahan."] }
+      }
+    },
+    "fire": {
+      "building": "Stesen Komuter Kenanga (2 platforms, 1 concourse)",
+      "exits": "Exit A leads to the bus bay. Exit B leads over the footbridge to the car park.",
+      "assembly": "The bus bay outside Exit A",
+      "warden": "Station master on duty (sample)",
+      "steps": { "en": ["Never go onto the tracks."], "ms": ["Jangan sekali-kali turun ke landasan."] }
+    },
+    "avoidRoads": ["Pedestrian subway under the tracks (floods first)"],
+    "emergencyNumbers": "999 (all emergencies), 994 (Bomba)"
+  },
+  "centres": [
+    {
+      "id": "dewan-kenanga",
+      "name": "Dewan Orang Ramai Kenanga",
+      "areaId": "kenanga-bandar",
+      "distanceKm": 0.9,
+      "via": ["kenanga-stesen", "kenanga-bandar"],
+      "route": "Leave by Exit A, follow Jalan Stesen to Jalan Kenanga 1, hall is beside the town field",
+      "note": "Beside the town field. Only usable while Pusat Bandar Kenanga is not at EVACUATE.",
+      "reachable": true
+    }
+  ],
+  "nearestCentreId": "dewan-kenanga",
+  "devices": [
+    {
+      "id": "kiosk-4",
+      "name": "Stesen Kenanga concourse kiosk",
+      "hazard": "flood",
+      "level": "SAFE",
+      "waterCm": null,
+      "risePerMin": null,
+      "etaMin": null,
+      "powerOut": false,
+      "siren": false,
+      "online": false,
+      "lastSeenAt": null,
+      "updatedAt": 1795842000000
+    }
+  ],
+  "sampleData": true
+}
+```
+
+The step lists above are shortened. Each device entry also carries its `site`, the same shape as in `GET /api/sites` without `hazard`, `level` and `devices`.
